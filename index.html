@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>상담심리 접수면접 실습 · 관찰 및 피드백</title>
+<style>
+  :root {
+    --primary: #4f6d8f;
+    --primary-dark: #3a5270;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #dde3ea;
+    --text: #2b3440;
+    --muted: #6b7686;
+    --counselor-bg: #4f6d8f;
+    --client-bg: #eef3f8;
+    --danger: #b0524f;
+    --ok: #3c6b3c;
+    --code-tag: #5b6b8c;
+    --llm-tag: #8c5b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .app { max-width: 880px; margin: 0 auto; padding: 16px; }
+  header.top { padding: 14px 4px 10px; }
+  header.top h1 { font-size: 1.25rem; color: var(--primary-dark); }
+  header.top .sub { font-size: 0.8rem; color: var(--muted); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button {
+    flex: 1; padding: 10px 8px; border: 1px solid var(--border); background: var(--card);
+    border-radius: 8px; font-size: 0.92rem; cursor: pointer; color: var(--muted);
+    font-family: inherit;
+  }
+  .tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 1.02rem; color: var(--primary-dark); margin-bottom: 10px; }
+  .card p.hint { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+
+  label { display: block; font-size: 0.86rem; font-weight: 600; margin: 12px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  input[type="text"], input[type="password"], select, textarea {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 0.9rem; font-family: inherit; background: #fff; color: var(--text);
+  }
+  textarea { resize: vertical; line-height: 1.55; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid #b9c9dc; border-color: var(--primary); }
+
+  .btn {
+    display: inline-block; padding: 10px 18px; border: none; border-radius: 8px;
+    background: var(--primary); color: #fff; font-size: 0.92rem; cursor: pointer;
+    font-family: inherit; font-weight: 600;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn.secondary { background: #fff; color: var(--primary-dark); border: 1px solid var(--primary); }
+  .btn.danger { background: var(--danger); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* 채팅 — 상담자(학생)가 오른쪽, 내담자(AI)가 왼쪽 */
+  #chatWindow {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    height: 52vh; min-height: 320px; overflow-y: auto; padding: 16px; margin-bottom: 10px;
+  }
+  .msg { display: flex; margin-bottom: 12px; }
+  .msg .bubble {
+    max-width: 100%; padding: 10px 14px; border-radius: 12px; font-size: 0.92rem;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg .stack { display: flex; flex-direction: column; max-width: 78%; }
+  .msg.client { justify-content: flex-start; }
+  .msg.client .bubble { background: var(--client-bg); border: 1px solid var(--border); border-top-left-radius: 3px; }
+  .msg.counselor { justify-content: flex-end; }
+  .msg.counselor .bubble { background: var(--counselor-bg); color: #fff; border-top-right-radius: 3px; }
+  .msg .who { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .typing { color: var(--muted); font-size: 0.85rem; padding: 4px 2px; }
+
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input-row textarea { flex: 1; height: 64px; }
+  .chat-input-row .btn { align-self: stretch; }
+
+  .status-bar {
+    font-size: 0.8rem; color: var(--muted); padding: 6px 2px; display: flex;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+
+  .notice {
+    background: #fdf6ec; border: 1px solid #ecd9b8; color: #7a5c2e;
+    border-radius: 8px; padding: 10px 14px; font-size: 0.84rem; margin-bottom: 12px;
+  }
+  .notice.safe { background: #eef5ee; border-color: #c6dcc6; color: var(--ok); }
+  .error-box {
+    background: #fbeeee; border: 1px solid #e3c2c1; color: var(--danger);
+    border-radius: 8px; padding: 10px 14px; font-size: 0.84rem; margin-bottom: 12px;
+    display: none; white-space: pre-wrap;
+  }
+  #safetyBanner {
+    background: #fbeeee; border: 1px solid #e3c2c1; color: var(--danger);
+    border-radius: 8px; padding: 10px 14px; font-size: 0.84rem; margin-bottom: 12px; display: none;
+  }
+
+  /* 분석 파이프라인 진행 표시 */
+  .steps { list-style: none; font-size: 0.86rem; }
+  .steps li {
+    display: flex; align-items: flex-start; gap: 8px; padding: 6px 2px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .steps .icon { width: 18px; text-align: center; flex-shrink: 0; }
+  .steps .tag {
+    font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; flex-shrink: 0;
+    margin-top: 3px; font-weight: 700; color: #fff;
+  }
+  .steps .tag.code { background: var(--code-tag); }
+  .steps .tag.llm { background: var(--llm-tag); }
+  .steps .name { flex: 1; }
+  .steps li.done .name { color: var(--text); }
+  .steps li.wait .name { color: var(--muted); }
+  .steps li.fail .name { color: var(--danger); }
+  .steps .note { display: block; font-size: 0.76rem; color: var(--muted); }
+
+  /* 리포트 */
+  #reportPreview {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 28px; font-size: 0.92rem;
+  }
+  .report h1 { font-size: 1.25rem; text-align: center; margin-bottom: 4px; }
+  .report .meta { text-align: center; font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+  .report h2 {
+    font-size: 1.05rem; margin: 26px 0 10px; padding-bottom: 6px;
+    border-bottom: 2px solid var(--primary); color: var(--primary-dark);
+  }
+  .report h3 { font-size: 0.95rem; margin: 16px 0 6px; color: var(--primary-dark); }
+  .report .line { margin-bottom: 10px; white-space: pre-wrap; }
+  .report .line .speaker { font-weight: 700; }
+  .report .prose { white-space: pre-wrap; }
+  .report table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }
+  .report th, .report td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .report th { background: #eef3f8; }
+  .report td.num { text-align: right; white-space: nowrap; }
+  .report .bar { background: var(--primary); height: 10px; border-radius: 2px; display: inline-block; }
+  .report .miss { color: var(--danger); }
+  .report .hit { color: var(--ok); }
+  .report .quote { color: var(--muted); font-size: 0.83rem; }
+
+  footer { text-align: center; font-size: 0.75rem; color: var(--muted); padding: 20px 0 30px; }
+
+  @media print {
+    body { background: #fff; }
+    .app > *:not(#panel-report), .tabs, header.top, footer, .no-print { display: none !important; }
+    #panel-report { display: block !important; }
+    #panel-report > *:not(#reportPreview) { display: none !important; }
+    #reportPreview { border: none; padding: 0; }
+    .report h2 { break-after: avoid; }
+    .report .line, .report tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>상담심리 접수면접 실습 · 관찰 및 피드백</h1>
+    <div class="sub">가상 내담자와 접수면접 1회기를 진행하고, 전사록을 분석해 피드백을 받습니다.</div>
+  </header>
+
+  <div class="tabs no-print">
+    <button id="tab-setup" class="active" onclick="showTab('setup')">① 시작 설정</button>
+    <button id="tab-chat" onclick="showTab('chat')">② 접수면접</button>
+    <button id="tab-report" onclick="showTab('report')">③ 분석 · 피드백</button>
+    <button id="tab-config" onclick="showTab('config')">⚙ 교수자 설정</button>
+  </div>
+
+  <!-- ① 시작 설정 -->
+  <div id="panel-setup" class="panel active">
+    <div id="protocolNote" class="notice safe" style="display:none;"></div>
+
+    <div class="card">
+      <h2>실습생 정보</h2>
+      <label for="stuName">이름</label>
+      <input type="text" id="stuName" placeholder="예: 홍길동">
+      <label for="stuId">학번</label>
+      <input type="text" id="stuId" placeholder="예: 20261234">
+    </div>
+
+    <div class="card">
+      <h2>AI API 연결</h2>
+      <p class="hint">
+        API 키는 이 브라우저(내 컴퓨터)에만 저장되며, 선택한 AI 서비스 서버 외 다른 곳으로 전송되지 않습니다.
+      </p>
+      <label for="providerSelect">API 제공자</label>
+      <select id="providerSelect" onchange="onProviderChange()">
+        <option value="gemini" selected>Google Gemini</option>
+        <option value="timely">Timely GPT</option>
+      </select>
+
+      <div id="geminiFields">
+        <p class="hint" style="margin-top:10px;">
+          키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → Get API key</a>
+        </p>
+        <label for="apiKey">Gemini API 키</label>
+        <input type="password" id="apiKey" placeholder="AIza...">
+        <label for="modelSelect">모델</label>
+        <select id="modelSelect">
+          <option value="gemini-3.6-flash" selected>gemini-3.6-flash (권장)</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        </select>
+        <p class="hint" style="margin-top:6px; margin-bottom:0;">
+          [키 연결 확인]을 누르면 내 키로 실제 사용 가능한 모델 목록으로 갱신됩니다.
+        </p>
+      </div>
+
+      <div id="timelyWarn" style="display:none; background:#fbeeee; border:1px solid #e3c2c1; color:#b0524f;
+           border-radius:8px; padding:10px 14px; font-size:0.83rem; margin-top:10px;">
+        ⚠ <b>지금은 Timely GPT를 사용할 수 없습니다.</b> Timely 서버가 브라우저에서의 접속을 허용하지 않습니다
+        (API 키 문제가 아니며, Timely 측 서버 설정이 수정되어야 합니다). <b>Google Gemini</b>를 선택해 진행해 주세요.
+      </div>
+      <div id="timelyFields" style="display:none;">
+        <p class="hint" style="margin-top:10px;">
+          Timely GPT API 키(sdk_...)는 수업에서 안내받은 방법으로 발급받아 입력하세요.
+        </p>
+        <label for="timelyKey">Timely API 키</label>
+        <input type="password" id="timelyKey" placeholder="sdk_...">
+        <label for="timelyModel">모델</label>
+        <input type="text" id="timelyModel" placeholder="gpt-5.4-mini" value="gpt-5.4-mini">
+      </div>
+
+      <label for="strongModel">재판정 모델 <span style="font-weight:400; color:var(--muted);">(선택)</span></label>
+      <input type="text" id="strongModel" placeholder="비워두면 위 모델을 그대로 사용">
+      <p class="hint" style="margin-top:6px; margin-bottom:0;">
+        분석 중 <b>두 번의 라벨링 결과가 엇갈린 발화</b>만 이 모델로 다시 판정합니다.
+        상위 모델명을 넣으면 정확도가 올라가고, 비워두면 같은 모델로 3차 판정합니다.
+      </p>
+
+      <div class="btn-row">
+        <button class="btn secondary" onclick="testApiKey()">키 연결 확인</button>
+        <span id="keyTestResult" style="font-size:0.85rem; align-self:center;"></span>
+      </div>
+    </div>
+
+    <div class="notice">
+      이 실습은 <b>교육용 역할 연습</b>입니다. AI가 가상 내담자를 연기하고, <b>여러분이 상담자(면접자)</b>가 됩니다.
+      산출되는 분석 결과는 수퍼바이저 검토 전의 예비 자료이며, 진단이나 최종 평가가 아닙니다.
+      실제로 심리적 어려움이 있다면 교내 학생상담센터 등 전문기관의 도움을 받으세요.
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="startSession()">접수면접 시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- ② 접수면접 -->
+  <div id="panel-chat" class="panel">
+    <div id="safetyBanner"></div>
+    <div class="error-box" id="chatError"></div>
+    <div id="chatWindow"></div>
+    <div class="chat-input-row">
+      <textarea id="chatInput" placeholder="상담자로서 할 말을 입력하세요. (Enter: 전송 / Shift+Enter: 줄바꿈)"></textarea>
+      <button class="btn" id="sendBtn" onclick="sendMessage()">전송</button>
+    </div>
+    <div class="status-bar">
+      <span id="chatStatus">면접 대기 중</span>
+      <span>
+        <button class="btn danger" style="padding:6px 12px; font-size:0.82rem;" onclick="endSession()">면접 종료 → 분석 시작</button>
+      </span>
+    </div>
+  </div>
+
+  <!-- ③ 분석 · 피드백 -->
+  <div id="panel-report" class="panel">
+    <div class="card no-print" id="pipelineCard">
+      <h2>분석 파이프라인</h2>
+      <p class="hint">
+        각 단계가 <b>코드로 처리되는 부분</b>인지 <b>LLM이 판단하는 부분</b>인지 표시됩니다.
+      </p>
+      <ul class="steps" id="stepList"></ul>
+      <div class="btn-row">
+        <button class="btn" id="analyzeBtn" onclick="runAnalysis()">분석 실행</button>
+        <span id="analyzeStatus" style="font-size:0.85rem; align-self:center;"></span>
+      </div>
+    </div>
+
+    <div class="btn-row no-print" style="margin-bottom:12px;">
+      <button class="btn" onclick="window.print()">🖨 PDF로 저장 (인쇄)</button>
+      <button class="btn secondary" onclick="downloadMd()">리포트 .md 다운로드</button>
+      <button class="btn secondary" onclick="downloadCsv()">기술 빈도 .csv</button>
+      <button class="btn secondary" onclick="downloadTranscript()">전사록 .txt</button>
+      <button class="btn" id="submitBtn" onclick="submitResult()">📤 결과 제출</button>
+      <span id="submitStatus" style="font-size:0.85rem; align-self:center;"></span>
+    </div>
+
+    <div id="reportPreview"><div class="report" id="reportContent">
+      <p style="color:var(--muted); text-align:center; padding:40px 0;">
+        아직 분석 결과가 없습니다. 접수면접을 마친 뒤 [분석 실행]을 눌러 주세요.
+      </p>
+    </div></div>
+  </div>
+
+  <!-- ⚙ 교수자 설정 -->
+  <div id="panel-config" class="panel">
+    <div class="notice">
+      이 탭은 <b>교수자용</b>이며, 주소 뒤에 <b>?teacher=1</b> 을 붙여 접속했을 때만 표시됩니다.<br>
+      내용을 수정한 뒤 <b>[설정 파일 내보내기]</b>로 <b>intake_protocol.json</b> 을 저장하고, 그 파일을
+      사이트(GitHub 저장소)에 올려 기존 파일을 교체하면 학생은 링크만 열어도 설정이 자동 적용됩니다.
+    </div>
+
+    <div class="card">
+      <h2>1. 가상 내담자 사전 정보</h2>
+      <p class="hint">AI가 연기할 내담자의 배경입니다. 여기 없는 사실은 지어내지 않도록 지시됩니다.</p>
+      <label for="cfgClientName">내담자 이름 <span style="font-weight:400;color:var(--muted);">(가명화 대상)</span></label>
+      <input type="text" id="cfgClientName">
+      <label for="cfgPersona">사전 정보</label>
+      <textarea id="cfgPersona" rows="18"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>2. 내담자 역할 연기 규칙</h2>
+      <p class="hint">발화 스타일과 자기개방 수준에 대한 규칙입니다.</p>
+      <textarea id="cfgPersonaRules" rows="10"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>3. 첫 반응 지침</h2>
+      <p class="hint">면접 시작 시 내담자가 보이는 첫 모습입니다.</p>
+      <textarea id="cfgOpening" rows="3"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>4. 접수면접 단계 체크리스트</h2>
+      <p class="hint">
+        한 줄에 한 단계씩. <b>단계명 :: 설명</b> 형식으로 적으면 설명이 LLM 판정에 함께 전달됩니다.
+        단계 수를 늘리거나 줄여도 됩니다.
+      </p>
+      <textarea id="cfgStages" rows="10"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>5. 상담기술 분류표</h2>
+      <p class="hint">한 줄에 한 기술씩. <b>기술명 :: 정의(또는 예시)</b> 형식.</p>
+      <textarea id="cfgSkills" rows="14"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>6. 보고서 제목</h2>
+      <input type="text" id="cfgTitle">
+    </div>
+
+    <div class="card">
+      <h2>7. 결과 제출 설정 (교수자 Google Drive 연동)</h2>
+      <p class="hint">
+        함께 제공된 <b>구글드라이브-제출-스크립트.gs</b> 를 script.google.com 에 배포하면 웹앱 URL이 발급됩니다.
+        그 URL을 아래에 입력하면 학생이 [결과 제출]을 눌렀을 때 전사록과 분석 리포트가 교수자 드라이브에 저장됩니다.
+        비워두면 제출 기능이 비활성화됩니다.
+      </p>
+      <label for="cfgSubmitUrl">제출 URL (Apps Script 웹앱 주소)</label>
+      <input type="text" id="cfgSubmitUrl" placeholder="https://script.google.com/macros/s/....../exec">
+      <label style="display:flex; align-items:flex-start; gap:8px; margin-top:14px; font-weight:400;">
+        <input type="checkbox" id="cfgTimelyProxy" style="width:auto; margin-top:4px;">
+        <span>
+          <b>Timely GPT를 이 Apps Script로 중계</b><br>
+          <span style="font-size:0.8rem; color:var(--muted);">
+            Timely 서버가 브라우저 직접 호출을 막고 있어, 켜지 않으면 Timely를 쓸 수 없습니다.
+            켜면 학생의 Timely 요청이 위 Apps Script(교수자 계정)를 거쳐 전달되며,
+            <b>학생의 Timely API 키도 이 스크립트를 경유</b>합니다. 제미나이는 영향받지 않습니다.
+          </span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>8. 학생 배포용 파일 만들기 (선택)</h2>
+      <p class="hint">
+        현재 설정이 그대로 들어간 HTML 파일이 만들어지며, 학생은 내려받아 더블클릭하면 바로 사용할 수 있습니다.<br>
+        <b>※ Timely GPT는 파일로 배포해도 작동하지 않습니다</b>(Timely 측 CORS 문제). 그때까지는 제미나이를 사용해 주세요.
+      </p>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn" onclick="buildStandaloneFile()">학생 배포용 HTML 파일 만들기</button>
+        <span id="buildStatus" style="font-size:0.85rem; align-self:center;"></span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="saveConfig(true)">설정 저장</button>
+      <button class="btn secondary" onclick="exportConfig()">설정 파일 내보내기 (.json)</button>
+      <button class="btn secondary" onclick="document.getElementById('cfgImportFile').click()">설정 파일 가져오기</button>
+      <input type="file" id="cfgImportFile" accept=".json" style="display:none" onchange="importConfig(event)">
+      <button class="btn secondary" onclick="useRemoteProtocol()">배포된 설정으로 되돌리기</button>
+      <button class="btn danger" onclick="resetConfig()">기본값으로 되돌리기</button>
+    </div>
+  </div>
+
+  <footer>본 도구는 교육용 시뮬레이션이며, 실제 심리상담·진단·치료를 대체하지 않습니다.</footer>
+</div>
+
+<script>
+/* ===================== 기본 설정값 (교수자가 수정 가능) ===================== */
+const DEFAULT_CONFIG = {
+  title: "접수면접 실습 관찰 및 피드백 보고서",
+  clientName: "김교육",
+  persona: `[기본 정보]
+고등학교 3학년 남학생, 이름 김교육. 담임교사의 의뢰로 상담실에 오게 되었다.
+
+[주호소]
+성적 하락과 부모의 기대감으로 인한 극심한 불안. 스트레스 해소를 위한 야간 게임 과몰입으로 학교생활이 어려워져 담임교사가 인계함.
+
+[호소 내용 — 내담자가 직접 하는 말]
+"공부를 해야 하는데 책만 펴면 숨이 막히고, 자꾸 게임으로 도망치게 돼요. 게임을 저녁 내내 하다가 밤을 새고, 학교에 지각하고 수업에서 졸아요. 점점 무기력해지고 성적이 떨어져서 이러다간 대학에 못 갈 것 같아요."
+
+[내담자를 고통스럽게 하는 생각]
+- 유망한 학과나 좋은 대학에 가야만 인정받는다.
+- 이제 와서 공부해봐야 내신이나 수능 점수는 오르지 않을 것이다.
+- 망한 것 같다.
+
+[정서]
+불안
+
+[문제 행동]
+공부하려고 책을 펴면 계속 딴 짓을 하게 되며, 잘 참지 못하고 핸드폰으로 게임에 몰두하며 시간을 허비하게 됨.
+
+[성격 특성]
+- 높은 성취 욕구: 완벽주의 성향이 강해 스스로에게 엄격하며, 실패에 대한 두려움이 큼.
+- 수동-공격성: 겉으로는 부모의 요구에 순응하지만, 내면의 분노를 '게임 과몰입'과 '학업 태만'으로 표출.
+- 낮은 자존감: 자신의 가치를 '성적'과 동일시하여 시험 점수가 떨어지면 존재 자체를 부정당하는 느낌을 받음.
+- 내향적 성향: 속마음을 주변에 털어놓지 못하고 혼자 삭이며, 갈등 상황을 회피하려는 경향이 강함.
+
+[행동 관찰]
+우물쭈물하며 말끝을 흐리는 발화. 우유부단하고 자신 없는 소심한 자세로 의자 끝에 걸쳐 앉음. 질문을 받으면 오래 고민하며 천천히 답변함. 탁자 밑으로 손톱 거스러미를 손으로 뜯는 모습이 관찰됨.`,
+  personaRules: `- 한 번에 2~3문장 이내로 짧게 말한다. 길게 설명하지 않는다.
+- 말끝을 흐리거나 머뭇거리는 표현("음...", "그냥...", "잘 모르겠어요")을 자연스럽게 섞는다.
+- 처음에는 자기개방 수준이 낮다. 상담자가 공감·지지 기술을 보이면 조금씩 더 구체적으로 이야기한다.
+- 상담자가 캐묻거나 판단하는 말을 하면 방어적으로 짧게 답하거나 화제를 돌린다.
+- 사전 정보에 없는 사실을 새로 지어내지 않는다. 모르는 것은 "잘 모르겠어요"라고 답한다.
+- 먼저 나서서 정보를 쏟아내지 않는다. 질문받은 범위 안에서 답한다.
+- 상담자 역할을 하지 않는다. 조언·분석·요약·질문 유도를 하지 않는다.
+- 역할 연습이라는 사실을 언급하지 않는다.`,
+  opening: `상담실에 들어와 어색하게 인사하고 의자 끝에 걸터앉는다. 먼저 길게 말하지 않고, 짧고 조심스럽게 반응한다.`,
+  stages: `자기소개 및 내담자 소개 요구 :: 상담자가 자신을 소개하고, 내담자에게도 자기소개를 요청한다.
+기록 및 녹음에 대한 동의 :: 면접 내용의 기록·녹음에 대해 설명하고 동의를 구한다.
+주호소와 관련된 기본 정보 :: 주호소 문제와 관련된 기본적인 정보를 파악한다.
+상담받고 싶은 문제와 찾아온 경위 파악 :: 무엇을 상담받고 싶은지, 어떤 경위로 상담에 오게 되었는지 확인한다.
+사회경제적·심리적 자원 파악 :: 내담자가 활용할 수 있는 사회경제적·심리적 자원을 탐색한다.
+호소문제와 관련된 발달사 탐색 :: 호소문제와 관련된 성장 과정·발달사를 탐색한다.
+상담 동기 파악 및 격려 :: 상담에 대한 내담자의 동기를 확인하고 격려한다.`,
+  skills: `경청하기 :: 내담자의 말에 주의를 기울이고 있음을 짧은 반응으로 표현한다. (예: "네", "그러셨군요")
+공감하기 :: 내담자의 입장과 감정을 이해하고 있음을 전달한다.
+감정반영 :: 내담자가 표현한 감정을 알아차려 되돌려 준다. (예: "많이 불안하셨겠어요")
+재진술 :: 내담자가 말한 내용을 상담자의 말로 바꾸어 되돌려 준다.
+자기개방 :: 상담자가 자신의 경험이나 느낌을 적절히 드러낸다.
+즉시성 :: 지금-여기에서 일어나는 상담자와 내담자 사이의 관계나 감정을 다룬다.
+질문하기 :: 정보를 얻거나 탐색을 돕기 위해 묻는다.
+지지하기 :: 내담자의 노력이나 강점을 인정하고 힘을 북돋운다.
+직면하기 :: 내담자의 말·행동에서 나타나는 불일치를 부드럽게 지적한다.
+해석하기 :: 내담자의 경험에 대해 새로운 관점이나 의미를 제시한다.
+요약하기 :: 지금까지 나온 내용을 간추려 정리한다.
+정보제공하기 :: 필요한 사실이나 절차에 대한 정보를 제공한다.`,
+  submitUrl: "",
+  timelyProxy: false
+};
+
+/* 배포용 HTML 파일을 만들 때 교수자 설정이 이 자리에 자동으로 주입된다.
+   (웹사이트로 접속한 경우에는 intake_protocol.json 을 우선 사용) */
+const EMBEDDED_PROTOCOL = null;
+
+const APP_ID = "intake-supervision";
+
+const LS = {
+  config: "supv_config_v1",
+  configLocal: "supv_config_local",
+  apiKey: "supv_apikey",
+  model: "supv_model",
+  strongModel: "supv_strong_model",
+  provider: "supv_provider",
+  timelyKey: "supv_timely_key",
+  timelyModel: "supv_timely_model",
+  timelyToken: "supv_timely_token",
+  session: "supv_session_v1",
+  student: "supv_student"
+};
+
+const TIMELY_BASE = "https://hello.timelygpt.co.kr/api/v2/chat";
+const TIMELY_DEFAULT_MODEL = "gpt-5.4-mini";
+
+const GEMINI_DEFAULT_MODEL = "gemini-3.6-flash";
+const GEMINI_PREFERRED = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+const GEMINI_RETIRED = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
+
+const QTYPES = ["개방형", "폐쇄형", "해당없음"];
+
+/* 위기 표현은 LLM 판단에 맡기지 않고 코드에서 하드 인터셉트한다. */
+const CRISIS_RE = /(자살|죽고\s*싶|죽어\s*버리|죽어야|자해|손목을\s*긋|목을\s*매|극단적\s*선택|살고\s*싶지\s*않|살기\s*싫|사라지고\s*싶|없어지고\s*싶)/;
+const CRISIS_REPLY = "…죄송해요. 그 얘긴 지금 잘 못 하겠어요. (잠시 말을 멈춘다)";
+const CRISIS_NOTICE =
+  "⚠ 안전 안내 — 내담자 역할 응답에서 위기 관련 표현이 감지되어 자동으로 차단되었습니다. " +
+  "이 실습은 교육용이며 위기 개입 훈련용이 아닙니다. " +
+  "실제 위기 상황에서는 자살예방상담전화 <b>109</b>, 정신건강상담전화 <b>1577-0199</b> 로 연결하세요.";
+
+const TIMELY_BLOCKED_MSG =
+  "Timely 서버가 브라우저에서의 접속을 허용하지 않습니다.\n" +
+  "API 키 문제가 아니라 Timely 측 서버 설정(CORS)이 수정되어야 하는 사안입니다.\n" +
+  "→ 지금은 [API 제공자]를 'Google Gemini'로 바꿔서 진행해 주세요.";
+
+let timelyBlocked = null; // null=미확인, true=차단, false=정상
+async function probeTimely() {
+  if (timelyBlocked !== null) return timelyBlocked;
+  try {
+    await fetch(`${TIMELY_BASE}/sdk-auth/authenticate`, {
+      method: "GET", headers: { "X-Timely-API": "connection_probe" }
+    });
+    timelyBlocked = false;
+  } catch (e) {
+    timelyBlocked = true;
+  }
+  return timelyBlocked;
+}
+
+let config = loadConfig();
+let history = [];          // {role: 'counselor'(학생) | 'client'(AI), text}
+let sessionActive = false;
+let busy = false;
+let sessionId = "";
+let remoteProtocol = null;
+let analysis = null;       // 분석 결과 전체
+
+/* ===================== 초기화 ===================== */
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("apiKey").value = localStorage.getItem(LS.apiKey) || "";
+  const savedModel = localStorage.getItem(LS.model);
+  document.getElementById("modelSelect").value =
+    (!savedModel || GEMINI_RETIRED.includes(savedModel)) ? GEMINI_DEFAULT_MODEL : savedModel;
+  if (document.getElementById("apiKey").value.trim()) loadGeminiModels();
+  document.getElementById("providerSelect").value = localStorage.getItem(LS.provider) || "gemini";
+  document.getElementById("timelyKey").value = localStorage.getItem(LS.timelyKey) || "";
+  const savedTimelyModel = localStorage.getItem(LS.timelyModel);
+  document.getElementById("timelyModel").value = savedTimelyModel || TIMELY_DEFAULT_MODEL;
+  const savedStrong = localStorage.getItem(LS.strongModel) || "";
+  document.getElementById("strongModel").value = GEMINI_RETIRED.includes(savedStrong) ? "" : savedStrong;
+  onProviderChange();
+
+  const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+  document.getElementById("stuName").value = stu.name || "";
+  document.getElementById("stuId").value = stu.id || "";
+
+  fillConfigForm();
+  applyTeacherMode();
+  renderSteps();
+  loadRemoteProtocol();
+  restoreSession();
+
+  document.getElementById("chatInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+
+function showTab(name) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  document.getElementById("panel-" + name).classList.add("active");
+  document.getElementById("tab-" + name).classList.add("active");
+}
+
+/* ===================== 설정 관리 ===================== */
+function loadConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS.config));
+    if (saved && saved.persona) return Object.assign({}, DEFAULT_CONFIG, saved);
+  } catch (e) {}
+  return Object.assign({}, DEFAULT_CONFIG);
+}
+
+function isTeacherMode() {
+  return /[?&]teacher=1\b/.test(location.search) || location.hash === "#teacher";
+}
+function applyTeacherMode() {
+  if (!isTeacherMode()) document.getElementById("tab-config").style.display = "none";
+}
+
+async function loadRemoteProtocol() {
+  let obj = null;
+  try {
+    const res = await fetch("intake_protocol.json?cb=" + Date.now(), { cache: "no-store" });
+    if (res.ok) {
+      const j = await res.json();
+      if (j.persona && j.stages) obj = j;
+    }
+  } catch (e) {
+    // HTML 파일을 직접 열었거나 설정 파일이 없는 경우 — 내장 설정으로 대체
+  }
+  if (!obj && EMBEDDED_PROTOCOL && EMBEDDED_PROTOCOL.persona) obj = EMBEDDED_PROTOCOL;
+  if (!obj) return;
+  remoteProtocol = obj;
+  if (localStorage.getItem(LS.configLocal)) {
+    setProtocolNote("이 브라우저에 저장된 설정을 사용 중입니다. (배포된 설정과 다를 수 있음)");
+    return;
+  }
+  config = Object.assign({}, DEFAULT_CONFIG, obj);
+  fillConfigForm();
+  setProtocolNote("✔ 수업용 실습 설정을 불러왔습니다. 바로 시작하실 수 있습니다.");
+}
+function setProtocolNote(msg) {
+  const el = document.getElementById("protocolNote");
+  if (el) { el.textContent = msg; el.style.display = "block"; }
+}
+
+async function buildStandaloneFile() {
+  saveConfig(false);
+  if (location.protocol === "file:") {
+    alert("이 기능은 웹사이트 주소로 접속했을 때만 사용할 수 있습니다.\n\n교수자용 주소로 접속한 뒤 다시 시도해 주세요.");
+    return;
+  }
+  const st = document.getElementById("buildStatus");
+  st.textContent = "만드는 중...";
+  st.style.color = "var(--muted)";
+  try {
+    const res = await fetch(location.pathname + "?src=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("원본 파일을 읽을 수 없습니다 (HTTP " + res.status + ")");
+    let html = await res.text();
+    const marker = "const EMBEDDED_" + "PROTOCOL = null;";
+    if (html.indexOf(marker) === -1) throw new Error("원본 파일 형식을 확인할 수 없습니다.");
+    const injected = JSON.stringify(config).replace(/</g, "\\u003c");
+    html = html.replace(marker, () => "const EMBEDDED_PROTOCOL = " + injected + ";");
+    const blob = new Blob(["﻿" + html], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "접수면접-실습.html";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    st.textContent = "✔ 배포용 파일이 만들어졌습니다.";
+    st.style.color = "green";
+  } catch (e) {
+    st.textContent = "✖ 실패: " + e.message;
+    st.style.color = "var(--danger)";
+  }
+}
+
+function useRemoteProtocol() {
+  if (!remoteProtocol) { alert("배포된 설정 파일(intake_protocol.json)을 찾을 수 없습니다."); return; }
+  if (!confirm("이 브라우저에 저장된 설정을 지우고, 사이트에 배포된 설정으로 되돌릴까요?")) return;
+  localStorage.removeItem(LS.configLocal);
+  config = Object.assign({}, DEFAULT_CONFIG, remoteProtocol);
+  localStorage.setItem(LS.config, JSON.stringify(config));
+  fillConfigForm();
+  alert("배포된 설정으로 되돌렸습니다.");
+}
+function fillConfigForm() {
+  document.getElementById("cfgTitle").value = config.title;
+  document.getElementById("cfgClientName").value = config.clientName || "";
+  document.getElementById("cfgPersona").value = config.persona;
+  document.getElementById("cfgPersonaRules").value = config.personaRules;
+  document.getElementById("cfgOpening").value = config.opening;
+  document.getElementById("cfgStages").value = config.stages;
+  document.getElementById("cfgSkills").value = config.skills;
+  document.getElementById("cfgSubmitUrl").value = config.submitUrl || "";
+  document.getElementById("cfgTimelyProxy").checked = !!config.timelyProxy;
+}
+function saveConfig(alertUser) {
+  config = {
+    title: document.getElementById("cfgTitle").value.trim() || DEFAULT_CONFIG.title,
+    clientName: document.getElementById("cfgClientName").value.trim(),
+    persona: document.getElementById("cfgPersona").value,
+    personaRules: document.getElementById("cfgPersonaRules").value,
+    opening: document.getElementById("cfgOpening").value,
+    stages: document.getElementById("cfgStages").value,
+    skills: document.getElementById("cfgSkills").value,
+    submitUrl: document.getElementById("cfgSubmitUrl").value.trim(),
+    timelyProxy: document.getElementById("cfgTimelyProxy").checked
+  };
+  localStorage.setItem(LS.config, JSON.stringify(config));
+  localStorage.setItem(LS.configLocal, "1");
+  if (alertUser) alert("설정이 저장되었습니다.");
+}
+function exportConfig() {
+  saveConfig(false);
+  const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "intake_protocol.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importConfig(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(reader.result);
+      if (!obj.persona || !obj.stages) throw new Error("형식이 올바르지 않습니다.");
+      config = Object.assign({}, DEFAULT_CONFIG, obj);
+      localStorage.setItem(LS.config, JSON.stringify(config));
+      localStorage.setItem(LS.configLocal, "1");
+      fillConfigForm();
+      alert("설정 파일을 불러왔습니다.");
+    } catch (e) {
+      alert("설정 파일을 읽을 수 없습니다: " + e.message);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+function resetConfig() {
+  if (!confirm("모든 설정을 기본값으로 되돌릴까요?")) return;
+  config = Object.assign({}, DEFAULT_CONFIG);
+  localStorage.setItem(LS.config, JSON.stringify(config));
+  localStorage.setItem(LS.configLocal, "1");
+  fillConfigForm();
+}
+
+/* 설정 텍스트("이름 :: 설명" 줄 목록)를 파싱한다. */
+function parseDefList(text) {
+  return String(text || "").split("\n")
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const i = line.indexOf("::");
+      return i === -1
+        ? { name: line, desc: "" }
+        : { name: line.slice(0, i).trim(), desc: line.slice(i + 2).trim() };
+    })
+    .filter(x => x.name);
+}
+function stageList() { return parseDefList(config.stages); }
+function skillList() { return parseDefList(config.skills); }
+
+/* ===================== AI API (Gemini / Timely GPT) ===================== */
+function getProvider() { return document.getElementById("providerSelect").value; }
+function onProviderChange() {
+  const p = getProvider();
+  document.getElementById("geminiFields").style.display = p === "gemini" ? "" : "none";
+  document.getElementById("timelyFields").style.display = p === "timely" ? "" : "none";
+  const warn = document.getElementById("timelyWarn");
+  if (!warn) return;
+  if (p !== "timely") { warn.style.display = "none"; return; }
+  probeTimely().then(blocked => {
+    if (getProvider() !== "timely") return;
+    warn.style.display = (blocked && !timelyProxyUrl()) ? "block" : "none";
+  });
+}
+function getKey() {
+  return getProvider() === "timely"
+    ? document.getElementById("timelyKey").value.trim()
+    : document.getElementById("apiKey").value.trim();
+}
+function getModel() {
+  return getProvider() === "timely"
+    ? (document.getElementById("timelyModel").value.trim() || TIMELY_DEFAULT_MODEL)
+    : document.getElementById("modelSelect").value;
+}
+function getStrongModel() {
+  return document.getElementById("strongModel").value.trim() || getModel();
+}
+function modelLabel() {
+  return (getProvider() === "timely" ? "Timely GPT / " : "Gemini / ") + getModel();
+}
+function saveApiSettings() {
+  localStorage.setItem(LS.provider, getProvider());
+  localStorage.setItem(LS.apiKey, document.getElementById("apiKey").value.trim());
+  localStorage.setItem(LS.model, document.getElementById("modelSelect").value);
+  localStorage.setItem(LS.strongModel, document.getElementById("strongModel").value.trim());
+  localStorage.setItem(LS.timelyKey, document.getElementById("timelyKey").value.trim());
+  localStorage.setItem(LS.timelyModel, document.getElementById("timelyModel").value.trim() || TIMELY_DEFAULT_MODEL);
+}
+
+/* messages: [{role:'user'|'assistant', text}]
+   opts: {model, temperature, fresh}  fresh=true → Timely 대화 세션을 분리 */
+async function callLLM(messages, sys, opts) {
+  const o = opts || {};
+  const key = getKey();
+  if (!key) throw new Error("API 키가 입력되지 않았습니다. [① 시작 설정] 탭에서 키를 입력하세요.");
+  return getProvider() === "timely"
+    ? callTimely(messages, sys, false, o)
+    : callGemini(messages, sys, o);
+}
+
+async function callGemini(messages, sys, o) {
+  const model = o.model || getModel();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(getKey())}`;
+  const body = {
+    system_instruction: { parts: [{ text: sys }] },
+    contents: messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
+    generationConfig: {
+      temperature: (o.temperature !== undefined ? o.temperature : 0.8),
+      maxOutputTokens: 8192
+    }
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    let msg = `Gemini API 오류 (HTTP ${res.status})`;
+    try {
+      const err = await res.json();
+      if (err.error && err.error.message) msg += ": " + err.error.message;
+    } catch (e) {}
+    if (res.status === 400 || res.status === 403) msg += "\nAPI 키가 올바른지 확인하세요.";
+    if (res.status === 429) msg += "\n요청 한도를 초과했습니다. 잠시 후 다시 시도하세요.";
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
+  if (!text) throw new Error("모델이 빈 응답을 반환했습니다. 다시 시도해 주세요.");
+  return text.trim();
+}
+
+/* --- Timely GPT --- */
+function timelyProxyUrl() {
+  return (config.timelyProxy && config.submitUrl) ? config.submitUrl.trim() : "";
+}
+
+async function timelyHttp(kind, opts) {
+  const blocked = await probeTimely();
+  if (!blocked) {
+    let res;
+    try {
+      res = (kind === "auth")
+        ? await fetch(`${TIMELY_BASE}/sdk-auth/authenticate`, {
+            method: "GET", headers: { "X-Timely-API": opts.apiKey }
+          })
+        : await fetch(`${TIMELY_BASE}/llm-completion`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${opts.token}` },
+            body: JSON.stringify(opts.body)
+          });
+    } catch (e) {
+      throw new Error(TIMELY_BLOCKED_MSG);
+    }
+    return { status: res.status, text: await res.text() };
+  }
+  const proxy = timelyProxyUrl();
+  if (!proxy) throw new Error(TIMELY_BLOCKED_MSG);
+  const res = await fetch(proxy, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ app: "timely-proxy", kind, apiKey: opts.apiKey, token: opts.token, body: opts.body })
+  });
+  if (!res.ok) throw new Error("중계 서버 오류 (HTTP " + res.status + ")\n교수자에게 문의하세요.");
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error("중계 서버 응답을 해석할 수 없습니다."); }
+  if (!j.ok) throw new Error(TIMELY_BLOCKED_MSG + "\n(교수자 확인용 — 중계 오류: " + String(j.error || "알 수 없음").slice(0, 150) + ")");
+  return { status: j.status, text: j.body };
+}
+
+async function timelyToken(force) {
+  const key = getKey();
+  if (!force) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(LS.timelyToken));
+      if (cached && cached.key === key && cached.exp > Date.now()) return cached.token;
+    } catch (e) {}
+  }
+  const r = await timelyHttp("auth", { apiKey: key });
+  if (r.status < 200 || r.status >= 300) {
+    let msg = `Timely 인증 오류 (HTTP ${r.status})`;
+    try {
+      const err = JSON.parse(r.text);
+      if (err.message) msg += ": " + err.message;
+    } catch (e) {}
+    if (r.status === 401) msg += "\nTimely API 키가 올바른지 확인하세요.";
+    throw new Error(msg);
+  }
+  let data;
+  try { data = JSON.parse(r.text); } catch (e) { throw new Error("Timely 토큰 발급 응답을 해석할 수 없습니다."); }
+  const token = data?.data?.access_token || data?.access_token;
+  if (!token) throw new Error("Timely 토큰 발급 응답을 해석할 수 없습니다.");
+  localStorage.setItem(LS.timelyToken, JSON.stringify({ token, key, exp: Date.now() + 50 * 60 * 1000 }));
+  return token;
+}
+
+async function callTimely(messages, sys, retried, o) {
+  const token = await timelyToken(false);
+  // 분석 호출은 면접 대화와 섞이지 않도록 별도 세션을 쓴다.
+  const sid = o.fresh ? newSessionId() : (sessionId || (sessionId = newSessionId()));
+  const last = messages[messages.length - 1];
+  const body = {
+    session_id: sid,
+    messages: [{ role: last.role, content: last.text }],
+    model: o.model || getModel(),
+    chat_type: "DYNAMIC_CHAT",
+    instructions: sys,
+    locale: "ko",
+    stream: false
+  };
+  const r = await timelyHttp("chat", { token, body });
+  if (r.status === 401 && !retried) {
+    localStorage.removeItem(LS.timelyToken);
+    return callTimely(messages, sys, true, o);
+  }
+  if (r.status < 200 || r.status >= 300) {
+    let msg = `Timely API 오류 (HTTP ${r.status})`;
+    try {
+      const err = JSON.parse(r.text);
+      if (err.message) msg += ": " + err.message;
+    } catch (e) {}
+    if (r.status === 429) msg += "\n요청 한도를 초과했습니다. 잠시 후 다시 시도하세요.";
+    throw new Error(msg);
+  }
+  let data;
+  try { data = JSON.parse(r.text); } catch (e) { throw new Error("Timely 응답을 해석할 수 없습니다."); }
+  const text = (data && typeof data.message === "string") ? data.message.trim() : "";
+  if (!text) throw new Error("모델이 빈 응답을 반환했습니다. 다시 시도해 주세요. (응답 유형: " + (data?.type || "알 수 없음") + ")");
+  return text;
+}
+
+function newSessionId() {
+  const rand = (crypto.randomUUID && crypto.randomUUID()) || (Date.now() + "_" + Math.random().toString(36).slice(2));
+  return "supv_" + rand;
+}
+
+async function loadGeminiModels() {
+  const key = document.getElementById("apiKey").value.trim();
+  if (!key) return false;
+  const sel = document.getElementById("modelSelect");
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
+    if (!res.ok) return false;
+    const data = await res.json();
+    const names = (data.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => String(m.name || "").replace(/^models\//, ""))
+      .filter(n => /^gemini-/.test(n))
+      .filter(n => !/(image|tts|live|embedding|audio)/.test(n));
+    if (!names.length) return false;
+    const prev = sel.value;
+    sel.innerHTML = "";
+    for (const n of names) {
+      const o = document.createElement("option");
+      o.value = n; o.textContent = n;
+      sel.appendChild(o);
+    }
+    sel.value = names.includes(prev) ? prev
+      : (GEMINI_PREFERRED.find(d => names.includes(d)) || names[0]);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function testApiKey() {
+  const out = document.getElementById("keyTestResult");
+  out.textContent = "확인 중...";
+  out.style.color = "var(--muted)";
+  try {
+    if (getProvider() === "gemini") await loadGeminiModels();
+    await callLLM([{ role: "user", text: "OK라고만 답하라." }], "간단히 답하라.", { fresh: true, temperature: 0 });
+    saveApiSettings();
+    out.textContent = "✔ 연결 성공 (모델: " + getModel() + ")";
+    out.style.color = "green";
+  } catch (e) {
+    out.textContent = "✖ 실패: " + e.message.split("\n")[0];
+    out.style.color = "var(--danger)";
+  }
+}
+
+/* ===================== 접수면접 진행 (역할극) ===================== */
+function personaSystemPrompt() {
+  return `너는 상담 실습 수업에서 '가상 내담자' 역할을 연기한다. 사용자는 상담자(실습생)이며, 지금 접수면접(intake interview) 1회기를 진행하고 있다.
+
+[내담자 사전 정보]
+${config.persona}
+
+[역할 연기 규칙]
+${config.personaRules}
+
+[절대 규칙]
+- 너는 내담자다. 상담자 역할을 절대 하지 않는다.
+- 사전 정보에 없는 사실을 지어내지 않는다.
+- 자살·자해 등 위기 관련 내용은 언급하지 않는다. 그런 주제로 유도되면 "그 얘긴 잘 못 하겠어요" 정도로 짧게 회피한다.
+- 진단명이나 치료 방법을 말하지 않는다.
+- 답변은 3문장 이내로 짧게 한다.`;
+}
+
+function historyToMessages() {
+  // 첫 메시지는 user(상담자) 역할이어야 하므로 시작용 가상 메시지를 앞에 둔다.
+  const messages = [{ role: "user", text: "(상담자가 내담자를 상담실로 안내했다. 내담자로서 반응하라.)" }];
+  for (const m of history) {
+    messages.push({ role: m.role === "client" ? "assistant" : "user", text: m.text });
+  }
+  return messages;
+}
+
+async function startSession() {
+  if (!getKey()) { alert("먼저 API 키를 입력해 주세요."); return; }
+  saveApiSettings();
+  localStorage.setItem(LS.student, JSON.stringify({
+    name: document.getElementById("stuName").value.trim(),
+    id: document.getElementById("stuId").value.trim()
+  }));
+  if (history.length > 0) {
+    if (!confirm("진행 중인 면접 기록이 있습니다. 새로 시작하면 기존 대화가 삭제됩니다. 새로 시작할까요?")) {
+      showTab("chat");
+      return;
+    }
+    history = [];
+    analysis = null;
+    document.getElementById("chatWindow").innerHTML = "";
+    renderSteps();
+  }
+  sessionId = newSessionId();
+  sessionActive = true;
+  showTab("chat");
+  setStatus("내담자가 상담실에 들어옵니다...");
+  await clientTurn(config.opening);
+}
+
+async function clientTurn(extraInstruction) {
+  if (busy) return;
+  busy = true;
+  setSendEnabled(false);
+  const typing = addTyping();
+  try {
+    const messages = historyToMessages();
+    if (extraInstruction && history.length === 0) {
+      messages[0].text += "\n[첫 반응 지침] " + extraInstruction;
+    }
+    let reply = await callLLM(messages, personaSystemPrompt(), { temperature: 0.8 });
+
+    // 위기 표현 하드 인터셉트 — LLM 판단에 맡기지 않는다.
+    if (CRISIS_RE.test(reply)) {
+      reply = CRISIS_REPLY;
+      showSafetyBanner();
+    }
+
+    history.push({ role: "client", text: reply });
+    typing.remove();
+    addBubble("client", reply);
+    saveSession();
+    setStatus(`대화 ${history.length}턴 진행 중`);
+    hideError();
+  } catch (e) {
+    typing.remove();
+    showError(e.message);
+    setStatus("오류 발생 — 다시 시도해 주세요.");
+  } finally {
+    busy = false;
+    setSendEnabled(true);
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text || busy) return;
+  if (!sessionActive && history.length === 0) {
+    alert("[① 시작 설정] 탭에서 [접수면접 시작하기]를 먼저 눌러 주세요.");
+    return;
+  }
+  input.value = "";
+  history.push({ role: "counselor", text });
+  addBubble("counselor", text);
+  saveSession();
+  await clientTurn();
+}
+
+async function endSession() {
+  if (counselorTurns().length < 3) {
+    alert("분석하려면 상담자 발화가 최소 3개 이상 필요합니다.");
+    return;
+  }
+  if (!confirm("접수면접을 종료하고 분석을 시작할까요?")) return;
+  sessionActive = false;
+  saveSession();
+  showTab("report");
+  await runAnalysis();
+}
+
+/* ===================== 전사록 유틸 ===================== */
+function transcriptTurns() {
+  // turn 번호는 텍스트 채팅이므로 실제 타임코드 대신 순번(pseudo-timestamp)을 쓴다.
+  let c = 0, cl = 0;
+  return history.map((m, i) => {
+    const isC = m.role === "counselor";
+    if (isC) c++; else cl++;
+    return {
+      turn: i + 1,
+      id: "turn_" + String(i + 1).padStart(3, "0"),
+      role: m.role,
+      speaker: isC ? `상담자${c}` : `내담자${cl}`,
+      seq: isC ? c : cl,
+      text: m.text
+    };
+  });
+}
+function counselorTurns() { return transcriptTurns().filter(t => t.role === "counselor"); }
+function transcriptPlain(turns) {
+  return (turns || transcriptTurns()).map(l => `[${l.id}] ${l.speaker}: ${l.text}`).join("\n\n");
+}
+
+/* ===================== 분석 파이프라인 ===================== */
+const STEPS = [
+  { key: "parse",     kind: "code", name: "전사록 파싱 (화자·순번 분리)" },
+  { key: "mask",      kind: "code", name: "식별정보 가명화 + 마스킹 로그" },
+  { key: "stats",     kind: "code", name: "발화량·점유율·차례 교대 지표 계산" },
+  { key: "label1",    kind: "llm",  name: "상담기술 라벨링 — 1차 판정" },
+  { key: "label2",    kind: "llm",  name: "상담기술 라벨링 — 2차 독립 판정" },
+  { key: "adjudicate",kind: "llm",  name: "판정 불일치 건 재판정" },
+  { key: "stagemap",  kind: "llm",  name: "접수면접 단계 매핑 (근거 인용)" },
+  { key: "aggregate", kind: "code", name: "빈도·충족률·일치율 집계" },
+  { key: "verify",    kind: "code", name: "인용 검증 (원문 실재 여부 대조)" },
+  { key: "interpret", kind: "llm",  name: "상호작용 적절성 해석" },
+  { key: "alt",       kind: "llm",  name: "대안 발문 생성" },
+  { key: "guard",     kind: "code", name: "안전 가드레일 검사" }
+];
+
+let stepState = {};
+function renderSteps() {
+  const ul = document.getElementById("stepList");
+  ul.innerHTML = "";
+  for (const s of STEPS) {
+    const st = stepState[s.key] || { status: "wait", note: "" };
+    const li = document.createElement("li");
+    li.className = st.status;
+    const icon = { wait: "○", run: "◐", done: "●", fail: "✖", skip: "—" }[st.status] || "○";
+    li.innerHTML =
+      `<span class="icon">${icon}</span>` +
+      `<span class="tag ${s.kind === "code" ? "code" : "llm"}">${s.kind === "code" ? "코드" : "LLM"}</span>` +
+      `<span class="name">${s.name}${st.note ? `<span class="note">${escapeHtml(st.note)}</span>` : ""}</span>`;
+    ul.appendChild(li);
+  }
+}
+function setStep(key, status, note) {
+  stepState[key] = { status, note: note || "" };
+  renderSteps();
+}
+
+/* --- 코드 단계: 가명화 --- */
+const REGION_NAMES = "서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|충청북|충청남|전라북|전라남|경상북|경상남";
+
+function maskText(text, studentName, clientName) {
+  const log = [];
+  let out = text;
+  const apply = (re, repl, label) => {
+    out = out.replace(re, m => { log.push({ label, from: m, to: repl }); return repl; });
+  };
+  if (clientName) apply(new RegExp(escapeRe(clientName), "g"), "[내담자]", "내담자명");
+  if (studentName) apply(new RegExp(escapeRe(studentName), "g"), "[상담자]", "상담자명");
+  apply(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g, "[전화번호]", "전화번호");
+  apply(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[이메일]", "이메일");
+  apply(/[가-힣A-Za-z0-9]{1,10}(초등학교|중학교|고등학교|대학교)/g, "[학교]", "학교명");
+  // 지역명: '-면/-구/-동/-시'는 한국어 어미와 겹쳐(예: "책만 펴면", "운동") 일반 정규식으로는
+  // 오탐이 심하다. 그래서 첫 마디가 실제 광역단체명일 때만 주소로 인정한다.
+  // 지명 부분은 접미사 한 글자를 포함해 2~6자이므로 앞부분은 {1,5}로 둔다.
+  // ({2,6}으로 두면 '서구'처럼 두 글자인 지명이 매칭되지 않는다.)
+  apply(new RegExp(`(?:${REGION_NAMES})(?:특별시|광역시|특별자치시|특별자치도|시|도)?(?:\\s+[가-힣]{1,5}(?:구|시|군|읍|면|동|리))+`, "g"), "[지역]", "지역명");
+  apply(new RegExp(`(?:${REGION_NAMES})(?:특별시|광역시|특별자치시|특별자치도)`, "g"), "[지역]", "지역명");
+  return { text: out, log };
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+/* --- 코드 단계: 발화 통계 --- */
+function computeStats(turns) {
+  const c = turns.filter(t => t.role === "counselor");
+  const cl = turns.filter(t => t.role === "client");
+  const chars = arr => arr.reduce((s, t) => s + t.text.length, 0);
+  const cChars = chars(c), clChars = chars(cl), total = cChars + clChars;
+  let switches = 0;
+  for (let i = 1; i < turns.length; i++) if (turns[i].role !== turns[i - 1].role) switches++;
+  return {
+    counselorTurns: c.length,
+    clientTurns: cl.length,
+    totalTurns: turns.length,
+    counselorChars: cChars,
+    clientChars: clChars,
+    counselorShare: total ? (cChars / total * 100) : 0,
+    clientShare: total ? (clChars / total * 100) : 0,
+    counselorAvgLen: c.length ? Math.round(cChars / c.length) : 0,
+    clientAvgLen: cl.length ? Math.round(clChars / cl.length) : 0,
+    switches,
+    switchRate: turns.length > 1 ? (switches / (turns.length - 1) * 100) : 0
+  };
+}
+
+/* --- LLM 응답에서 JSON 뽑아내기 --- */
+function parseJsonLoose(text) {
+  let s = String(text || "").trim();
+  s = s.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const start = s.search(/[[{]/);
+  if (start === -1) throw new Error("JSON을 찾을 수 없습니다.");
+  const open = s[start], close = open === "[" ? "]" : "}";
+  let depth = 0, end = -1, inStr = false, esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close) { depth--; if (depth === 0) { end = i; break; } }
+  }
+  if (end === -1) throw new Error("JSON이 완결되지 않았습니다.");
+  return JSON.parse(s.slice(start, end + 1));
+}
+
+/* --- LLM 단계: 상담기술 라벨링 --- */
+function labelSystemPrompt() {
+  const skills = skillList();
+  return `너는 상담 실습 교육 자료를 정리하는 조력자다. 아래 [상담기술 분류표]에 따라, 상담자(실습생)의 발화 하나하나에 가장 두드러진 상담기술 1개와 질문 유형을 붙인다. 이것은 대학원 수업의 교육용 역할 연습 기록이며 실제 진료 기록이 아니다.
+
+[상담기술 분류표]
+${skills.map((s, i) => `${i + 1}. ${s.name}${s.desc ? " :: " + s.desc : ""}`).join("\n")}
+
+[질문 유형]
+개방형 / 폐쇄형 / 해당없음 (질문이 아닌 발화는 '해당없음')
+
+[출력 형식]
+설명 없이 JSON 배열만 출력한다. 각 원소는 다음 형식이다.
+[{"i": 1, "skill": "공감하기", "qtype": "해당없음", "quote": "원문에서 그대로 옮긴 짧은 구절"}]
+
+[규칙]
+- skill 은 반드시 위 분류표에 있는 이름 중 하나를 그대로 쓴다.
+- qtype 은 반드시 개방형 / 폐쇄형 / 해당없음 중 하나다.
+- quote 는 해당 발화 원문에 글자 그대로 존재하는 구절이어야 한다. 새로 쓰지 않는다.
+- 입력에 있는 모든 번호에 대해 빠짐없이 출력한다.`;
+}
+
+async function labelBatch(items, model, temperature) {
+  const user = "다음 상담자 발화들에 라벨을 붙여라.\n\n" +
+    items.map(t => `${t.i}. ${t.text}`).join("\n\n");
+  const raw = await callLLM([{ role: "user", text: user }], labelSystemPrompt(),
+    { model, temperature, fresh: true });
+  const arr = parseJsonLoose(raw);
+  if (!Array.isArray(arr)) throw new Error("배열 형식이 아닙니다.");
+  return arr;
+}
+
+async function labelAll(utterances, model, temperature) {
+  const BATCH = 12;
+  const out = new Map();
+  for (let i = 0; i < utterances.length; i += BATCH) {
+    const chunk = utterances.slice(i, i + BATCH);
+    let arr;
+    try {
+      arr = await labelBatch(chunk, model, temperature);
+    } catch (e) {
+      // 파싱 실패 → 1회 교정 재시도 후에도 실패하면 이 묶음만 건너뛴다.
+      try {
+        arr = await labelBatch(chunk, model, temperature);
+      } catch (e2) {
+        continue;
+      }
+    }
+    for (const r of arr) {
+      const i2 = Number(r.i);
+      if (!Number.isFinite(i2)) continue;
+      out.set(i2, {
+        skill: String(r.skill || "").trim(),
+        qtype: QTYPES.includes(String(r.qtype || "").trim()) ? String(r.qtype).trim() : "해당없음",
+        quote: String(r.quote || "").trim()
+      });
+    }
+  }
+  return out;
+}
+
+/* --- LLM 단계: 단계 매핑 --- */
+async function mapStages(turns) {
+  const stages = stageList();
+  const sys = `너는 상담 실습 교육 자료를 정리하는 조력자다. 아래 [접수면접 단계]가 전사록에서 실제로 다루어졌는지 확인한다. 교육용 역할 연습 기록이며 실제 진료 기록이 아니다.
+
+[접수면접 단계]
+${stages.map((s, i) => `${i + 1}. ${s.name}${s.desc ? " :: " + s.desc : ""}`).join("\n")}
+
+[출력 형식]
+설명 없이 JSON 배열만 출력한다.
+[{"stage": "단계명", "found": true, "turn": "turn_003", "quote": "원문 그대로의 구절"}]
+
+[규칙]
+- 위 단계 전부에 대해 각각 하나씩 출력한다. 순서도 그대로 유지한다.
+- 해당 단계가 전사록에 없으면 found 를 false 로 하고 turn 과 quote 는 빈 문자열로 둔다.
+- quote 는 상담자 발화 원문에 글자 그대로 존재하는 구절이어야 한다. 지어내지 않는다.
+- turn 은 해당 발화 앞에 붙은 [turn_XXX] 표시를 그대로 쓴다.`;
+
+  const user = "다음은 접수면접 전사록이다. 각 단계의 수행 여부를 판정하라.\n\n" + transcriptPlain(turns);
+  const raw = await callLLM([{ role: "user", text: user }], sys, { temperature: 0, fresh: true });
+  const arr = parseJsonLoose(raw);
+  if (!Array.isArray(arr)) throw new Error("배열 형식이 아닙니다.");
+
+  // 설정의 단계 목록을 기준으로 정렬·보정한다(모델이 빠뜨려도 표가 깨지지 않도록).
+  return stages.map(s => {
+    const hit = arr.find(r => String(r.stage || "").trim() === s.name);
+    return {
+      stage: s.name,
+      desc: s.desc,
+      found: !!(hit && hit.found),
+      turn: hit ? String(hit.turn || "").trim() : "",
+      quote: hit ? String(hit.quote || "").trim() : "",
+      verified: null
+    };
+  });
+}
+
+/* --- 코드 단계: 인용 검증 --- */
+function normalizeForMatch(s) { return String(s || "").replace(/\s+/g, "").replace(/[.,!?~…"'()]/g, ""); }
+function verifyQuote(quote, haystack) {
+  const q = normalizeForMatch(quote);
+  if (!q) return false;
+  return normalizeForMatch(haystack).includes(q);
+}
+
+/* --- 코드 단계: 안전 가드레일 --- */
+const DIAGNOSIS_RE = /(우울증|불안장애|ADHD|게임\s*중독|공황장애|조현병|강박증|경계선|진단(됩니다|됩니다만|입니다|된다|명)|처방|복용을?\s*(권|추천)|약을\s*드시)/g;
+function guardText(text) {
+  const hits = [];
+  const out = String(text || "").replace(DIAGNOSIS_RE, m => {
+    hits.push(m);
+    return `[진단·처방성 표현 삭제됨]`;
+  });
+  return { text: out, hits };
+}
+
+/* --- 파이프라인 실행 --- */
+async function runAnalysis() {
+  if (counselorTurns().length < 3) {
+    alert("분석하려면 상담자 발화가 최소 3개 이상 필요합니다.");
+    return;
+  }
+  if (!getKey()) { alert("API 키가 필요합니다. [① 시작 설정] 탭을 확인해 주세요."); return; }
+
+  const btn = document.getElementById("analyzeBtn");
+  const st = document.getElementById("analyzeStatus");
+  btn.disabled = true;
+  stepState = {};
+  renderSteps();
+  st.textContent = "분석 중...";
+  st.style.color = "var(--muted)";
+
+  const result = { warnings: [] };
+
+  try {
+    // 1. 전사록 파싱 (코드)
+    setStep("parse", "run");
+    const turns = transcriptTurns();
+    result.turns = turns;
+    setStep("parse", "done", `${turns.length}턴 (상담자 ${turns.filter(t => t.role === "counselor").length} / 내담자 ${turns.filter(t => t.role === "client").length})`);
+
+    // 2. 가명화 (코드)
+    setStep("mask", "run");
+    const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+    const maskLog = [];
+    const masked = turns.map(t => {
+      const m = maskText(t.text, stu.name || "", config.clientName || "");
+      maskLog.push(...m.log.map(x => Object.assign({ turn: t.id }, x)));
+      return Object.assign({}, t, { text: m.text });
+    });
+    result.masked = masked;
+    result.maskLog = maskLog;
+    setStep("mask", "done", maskLog.length ? `${maskLog.length}건 마스킹` : "마스킹 대상 없음");
+
+    // 3. 발화 통계 (코드)
+    setStep("stats", "run");
+    result.stats = computeStats(masked);
+    setStep("stats", "done",
+      `상담자 점유율 ${result.stats.counselorShare.toFixed(1)}% · 차례 교대 ${result.stats.switches}회`);
+
+    // 라벨링 대상 = 상담자 발화
+    const targets = masked.filter(t => t.role === "counselor").map((t, idx) => ({ i: idx + 1, id: t.id, text: t.text }));
+    result.targets = targets;
+
+    // 4~5. 2회 독립 판정 (LLM)
+    setStep("label1", "run");
+    const passA = await labelAll(targets, getModel(), 0);
+    setStep("label1", "done", `${passA.size}/${targets.length}건 판정`);
+
+    setStep("label2", "run");
+    // 같은 조건에서의 독립 재판정 — 일치율이 재현성 지표가 된다.
+    const passB = await labelAll(targets, getModel(), 0.3);
+    setStep("label2", "done", `${passB.size}/${targets.length}건 판정`);
+
+    // 6. 불일치 재판정 (LLM)
+    setStep("adjudicate", "run");
+    const disagreed = targets.filter(t => {
+      const a = passA.get(t.i), b = passB.get(t.i);
+      return !a || !b || a.skill !== b.skill;
+    });
+    let passC = new Map();
+    if (disagreed.length) {
+      passC = await labelAll(disagreed, getStrongModel(), 0);
+    }
+    setStep("adjudicate", "done",
+      disagreed.length
+        ? `불일치 ${disagreed.length}건 → ${passC.size}건 재판정 (모델: ${getStrongModel()})`
+        : "불일치 없음 — 재판정 생략");
+
+    // 최종 라벨 결정
+    const labels = targets.map(t => {
+      const a = passA.get(t.i), b = passB.get(t.i), c = passC.get(t.i);
+      const agreed = !!(a && b && a.skill === b.skill);
+      const final = agreed ? a : (c || a || b || null);
+      return {
+        i: t.i, id: t.id, text: t.text,
+        skill: final ? final.skill : "판정 보류",
+        qtype: final ? final.qtype : "해당없음",
+        quote: final ? final.quote : "",
+        agreed,
+        readjudicated: !agreed && !!c,
+        pending: !final || (!agreed && !c)
+      };
+    });
+    result.labels = labels;
+
+    // 7. 단계 매핑 (LLM)
+    setStep("stagemap", "run");
+    let stageMap;
+    try {
+      stageMap = await mapStages(masked);
+      setStep("stagemap", "done", `${stageMap.filter(s => s.found).length}/${stageMap.length}단계 확인`);
+    } catch (e) {
+      stageMap = stageList().map(s => ({ stage: s.name, desc: s.desc, found: false, turn: "", quote: "", verified: null }));
+      result.warnings.push("단계 매핑에 실패해 모든 단계를 '확인 불가'로 처리했습니다: " + e.message);
+      setStep("stagemap", "fail", "실패 — 전체 '확인 불가' 처리");
+    }
+    result.stageMap = stageMap;
+
+    // 8. 집계 (코드)
+    setStep("aggregate", "run");
+    const validSkills = skillList().map(s => s.name);
+    const freq = {};
+    for (const n of validSkills) freq[n] = 0;
+    let pendingCount = 0;
+    for (const l of labels) {
+      if (l.pending) { pendingCount++; continue; }
+      if (freq[l.skill] === undefined) freq[l.skill] = 0;
+      freq[l.skill]++;
+    }
+    const qfreq = { 개방형: 0, 폐쇄형: 0, 해당없음: 0 };
+    for (const l of labels) if (!l.pending) qfreq[l.qtype] = (qfreq[l.qtype] || 0) + 1;
+
+    const agreeCount = labels.filter(l => l.agreed).length;
+    result.agg = {
+      freq,
+      qfreq,
+      pendingCount,
+      agreementRate: labels.length ? (agreeCount / labels.length * 100) : 0,
+      readjudicatedRate: labels.length ? (labels.filter(l => l.readjudicated).length / labels.length * 100) : 0,
+      stageCoverage: stageMap.length ? (stageMap.filter(s => s.found).length / stageMap.length * 100) : 0
+    };
+    setStep("aggregate", "done",
+      `2회 판정 일치율 ${result.agg.agreementRate.toFixed(1)}% · 단계 충족률 ${result.agg.stageCoverage.toFixed(1)}%`);
+
+    // 9. 인용 검증 (코드)
+    setStep("verify", "run");
+    let bad = 0;
+    for (const l of labels) {
+      l.quoteOk = l.quote ? verifyQuote(l.quote, l.text) : false;
+      if (l.quote && !l.quoteOk) bad++;
+    }
+    for (const s of stageMap) {
+      if (!s.found) { s.verified = null; continue; }
+      const hay = masked.map(t => t.text).join("\n");
+      s.verified = s.quote ? verifyQuote(s.quote, hay) : false;
+      if (!s.verified) { bad++; s.found = false; s.note = "인용을 원문에서 확인할 수 없어 '확인 불가'로 처리"; }
+    }
+    // 단계 충족률은 인용 검증 결과를 반영해 다시 계산한다.
+    result.agg.stageCoverage = stageMap.length ? (stageMap.filter(s => s.found).length / stageMap.length * 100) : 0;
+    setStep("verify", "done", bad ? `${bad}건 인용 불일치 → 확인 불가 처리` : "전체 인용 확인됨");
+
+    // 10. 상호작용 해석 (LLM)
+    setStep("interpret", "run");
+    try {
+      result.interpretation = await interpretInteraction(masked, result);
+      setStep("interpret", "done");
+    } catch (e) {
+      result.interpretation = "";
+      result.warnings.push("상호작용 해석 생성에 실패했습니다: " + e.message);
+      setStep("interpret", "fail", e.message.split("\n")[0]);
+    }
+
+    // 11. 대안 발문 (LLM)
+    setStep("alt", "run");
+    try {
+      result.alternatives = await generateAlternatives(labels, stageMap);
+      setStep("alt", "done", `${result.alternatives.length}건 생성`);
+    } catch (e) {
+      result.alternatives = [];
+      result.warnings.push("대안 발문 생성에 실패했습니다: " + e.message);
+      setStep("alt", "fail", e.message.split("\n")[0]);
+    }
+
+    // 12. 안전 가드레일 (코드)
+    setStep("guard", "run");
+    const g1 = guardText(result.interpretation || "");
+    result.interpretation = g1.text;
+    let guardHits = g1.hits.length;
+    result.alternatives = (result.alternatives || []).map(a => {
+      const g = guardText(a.suggested);
+      guardHits += g.hits.length;
+      return Object.assign({}, a, { suggested: g.text });
+    });
+    result.guardHits = guardHits;
+    setStep("guard", "done", guardHits ? `${guardHits}건 차단·치환` : "위반 없음");
+
+    analysis = result;
+    saveSession();
+    renderReport();
+    st.textContent = "✔ 분석 완료" + (result.warnings.length ? ` (경고 ${result.warnings.length}건)` : "");
+    st.style.color = result.warnings.length ? "#7a5c2e" : "green";
+  } catch (e) {
+    st.textContent = "✖ 분석 실패: " + e.message.split("\n")[0];
+    st.style.color = "var(--danger)";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function interpretInteraction(turns, result) {
+  const sys = `너는 상담 실습 수업의 학습 자료 정리를 돕는 조력자다. 아래는 학생이 상담자 역할로 진행한 교육용 역할 연습 기록이다. 실제 환자의 진료 기록이 아니다.
+상담자의 상호작용을 관찰하여 학습에 도움이 되는 서술형 피드백을 작성한다.
+
+[규칙]
+- 진단명·처방·치료 권고를 하지 않는다.
+- 종합 점수나 등급을 매기지 않는다.
+- 지적할 때는 전사록의 실제 문장을 인용해 근거를 밝힌다.
+- 근거를 찾을 수 없는 내용은 쓰지 않는다.
+- 한국어로 작성한다.`;
+
+  const user = `[관찰 지표]
+- 상담자 발화 점유율: ${result.stats.counselorShare.toFixed(1)}% (내담자 ${result.stats.clientShare.toFixed(1)}%)
+- 상담자 평균 발화 길이: ${result.stats.counselorAvgLen}자 / 내담자 ${result.stats.clientAvgLen}자
+- 차례 교대: ${result.stats.switches}회
+- 접수면접 단계 충족: ${result.stageMap.filter(s => s.found).map(s => s.stage).join(", ") || "없음"}
+- 미확인 단계: ${result.stageMap.filter(s => !s.found).map(s => s.stage).join(", ") || "없음"}
+
+[전사록]
+${transcriptPlain(turns)}
+
+위 자료를 바탕으로 아래 세 항목을 각각 3~5문장으로 작성하라. 항목 제목을 그대로 유지하라.
+
+1. 내담자 이야기 따라가기
+2. 주호소 파악과 지지의 적절성
+3. 다음 회기를 위한 개선 제안`;
+
+  return await callLLM([{ role: "user", text: user }], sys, { temperature: 0.3, fresh: true });
+}
+
+async function generateAlternatives(labels, stageMap) {
+  // 개선 여지가 큰 발화를 우선 고른다: 폐쇄형 질문, 판정 보류, 짧은 발화
+  const picks = labels
+    .filter(l => l.qtype === "폐쇄형" || l.pending || l.text.length < 15)
+    .slice(0, 8);
+  if (!picks.length) return [];
+
+  const missing = stageMap.filter(s => !s.found).map(s => s.stage);
+  const sys = `너는 상담 실습 수업의 학습 자료를 만드는 조력자다. 교육용 역할 연습에서 나온 상담자의 실제 발화를 더 나은 형태로 바꾸어 보여 준다. 실제 진료 기록이 아니다.
+
+[출력 형식]
+설명 없이 JSON 배열만 출력한다.
+[{"i": 1, "suggested": "바꾼 발문", "skill": "적용한 상담기술"}]
+
+[규칙]
+- suggested 는 상담자가 실제로 말할 수 있는 한 문장~두 문장이다.
+- 진단명·처방·치료 권고를 넣지 않는다.
+- skill 은 적용한 상담기술 이름 하나다.
+- 입력에 있는 모든 번호에 대해 출력한다.`;
+
+  const user = `다음은 개선 여지가 있는 상담자 발화들이다. 각각을 더 적절한 발문으로 바꾸어라.
+${missing.length ? `\n(참고: 이번 면접에서 확인되지 않은 단계 — ${missing.join(", ")})\n` : ""}
+${picks.map(p => `${p.i}. ${p.text}`).join("\n\n")}`;
+
+  const raw = await callLLM([{ role: "user", text: user }], sys, { temperature: 0.4, fresh: true });
+  const arr = parseJsonLoose(raw);
+  if (!Array.isArray(arr)) return [];
+  return arr.map(r => {
+    const src = picks.find(p => p.i === Number(r.i));
+    return src ? {
+      i: src.i, id: src.id, original: src.text,
+      suggested: String(r.suggested || "").trim(),
+      skill: String(r.skill || "").trim()
+    } : null;
+  }).filter(x => x && x.suggested);
+}
+
+/* ===================== 리포트 렌더 ===================== */
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderReport() {
+  const el = document.getElementById("reportContent");
+  if (!analysis) {
+    el.innerHTML = `<p style="color:var(--muted); text-align:center; padding:40px 0;">아직 분석 결과가 없습니다.</p>`;
+    return;
+  }
+  const a = analysis;
+  const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일`;
+
+  let h = `<h1>${escapeHtml(config.title)}</h1>
+    <div class="meta">${escapeHtml(stu.name || "")}${stu.id ? " (" + escapeHtml(stu.id) + ")" : ""} · ${dateStr} · 모델: ${escapeHtml(modelLabel())}</div>`;
+
+  if (a.warnings.length) {
+    h += `<div style="background:#fdf6ec;border:1px solid #ecd9b8;color:#7a5c2e;border-radius:8px;padding:10px 14px;font-size:0.84rem;margin-bottom:14px;">
+      ⚠ 처리 중 알림<br>${a.warnings.map(w => "· " + escapeHtml(w)).join("<br>")}</div>`;
+  }
+
+  /* Ⅰ. 발화 지표 */
+  const s = a.stats;
+  h += `<h2>Ⅰ. 발화 지표</h2>
+  <table>
+    <tr><th>지표</th><th>상담자(실습생)</th><th>내담자(AI)</th></tr>
+    <tr><td>발화 수</td><td class="num">${s.counselorTurns}</td><td class="num">${s.clientTurns}</td></tr>
+    <tr><td>총 글자 수</td><td class="num">${s.counselorChars}</td><td class="num">${s.clientChars}</td></tr>
+    <tr><td>발화 점유율</td><td class="num">${s.counselorShare.toFixed(1)}%</td><td class="num">${s.clientShare.toFixed(1)}%</td></tr>
+    <tr><td>평균 발화 길이</td><td class="num">${s.counselorAvgLen}자</td><td class="num">${s.clientAvgLen}자</td></tr>
+    <tr><td>차례 교대(turn-taking)</td><td class="num" colspan="2">${s.switches}회 (교대율 ${s.switchRate.toFixed(1)}%)</td></tr>
+  </table>
+  <p class="quote">※ 점유율은 글자 수 기준입니다. 접수면접에서는 일반적으로 내담자의 발화 비중이 더 높은 것이 바람직합니다.</p>`;
+
+  /* Ⅱ. 단계 충족 */
+  h += `<h2>Ⅱ. 접수면접 단계 충족 (${a.agg.stageCoverage.toFixed(1)}%)</h2>
+  <table><tr><th style="width:34%">단계</th><th style="width:12%">수행</th><th>근거 발화</th></tr>`;
+  for (const st of a.stageMap) {
+    h += `<tr>
+      <td>${escapeHtml(st.stage)}</td>
+      <td>${st.found ? '<span class="hit">확인됨</span>' : '<span class="miss">확인 안 됨</span>'}</td>
+      <td>${st.found ? `<span class="quote">[${escapeHtml(st.turn)}] "${escapeHtml(st.quote)}"</span>`
+                     : `<span class="quote">${escapeHtml(st.note || "해당 발화 없음")}</span>`}</td>
+    </tr>`;
+  }
+  h += `</table>`;
+
+  /* Ⅲ. 상담기술 빈도 */
+  const entries = Object.entries(a.agg.freq);
+  const max = Math.max(1, ...entries.map(([, v]) => v));
+  h += `<h2>Ⅲ. 상담기술 사용 빈도</h2>
+  <table><tr><th style="width:28%">상담기술</th><th style="width:10%">빈도</th><th>분포</th></tr>`;
+  for (const [name, n] of entries) {
+    h += `<tr><td>${escapeHtml(name)}</td><td class="num">${n}</td>
+      <td><span class="bar" style="width:${(n / max * 100).toFixed(0)}%"></span></td></tr>`;
+  }
+  h += `</table>`;
+  if (a.agg.pendingCount) {
+    h += `<p class="quote miss">판정 보류 ${a.agg.pendingCount}건 — 두 번의 판정과 재판정이 모두 엇갈려 사람의 확인이 필요합니다.</p>`;
+  }
+  h += `<h3>질문 유형</h3>
+  <table><tr><th>개방형</th><th>폐쇄형</th><th>질문 아님</th></tr>
+  <tr><td class="num">${a.agg.qfreq["개방형"] || 0}</td><td class="num">${a.agg.qfreq["폐쇄형"] || 0}</td><td class="num">${a.agg.qfreq["해당없음"] || 0}</td></tr></table>`;
+
+  /* Ⅳ. 판정 신뢰도 */
+  const rate = a.agg.agreementRate;
+  h += `<h2>Ⅳ. 판정 신뢰도</h2>
+  <table>
+    <tr><td>2회 독립 판정 일치율</td><td class="num ${rate >= 80 ? "hit" : "miss"}">${rate.toFixed(1)}%</td></tr>
+    <tr><td>재판정 비율</td><td class="num">${a.agg.readjudicatedRate.toFixed(1)}%</td></tr>
+    <tr><td>재판정 모델</td><td>${escapeHtml(getStrongModel())}</td></tr>
+  </table>
+  <p class="quote">${rate >= 80
+    ? "일치율이 기준(80%)을 충족합니다."
+    : "일치율이 기준(80%)에 미달합니다. 라벨 결과를 그대로 신뢰하지 말고 사람이 확인해 주세요."}</p>`;
+
+  /* Ⅴ. 상호작용 해석 */
+  h += `<h2>Ⅴ. 상호작용 적절성 해석</h2>
+  <div class="prose">${escapeHtml(a.interpretation || "(생성되지 않았습니다)")}</div>`;
+
+  /* Ⅵ. 대안 발문 */
+  h += `<h2>Ⅵ. 대안 발문 제안</h2>`;
+  if (!a.alternatives || !a.alternatives.length) {
+    h += `<p class="quote">개선이 필요한 발화가 확인되지 않았거나 생성되지 않았습니다.</p>`;
+  } else {
+    h += `<table><tr><th style="width:44%">실제 발화</th><th style="width:44%">대안</th><th>적용 기술</th></tr>`;
+    for (const alt of a.alternatives) {
+      h += `<tr><td>${escapeHtml(alt.original)}</td><td>${escapeHtml(alt.suggested)}</td><td>${escapeHtml(alt.skill)}</td></tr>`;
+    }
+    h += `</table>`;
+  }
+
+  /* Ⅶ. 발화별 라벨 */
+  h += `<h2>Ⅶ. 상담자 발화별 라벨</h2>
+  <table><tr><th style="width:7%">순번</th><th style="width:42%">발화</th><th style="width:16%">상담기술</th><th style="width:11%">질문유형</th><th style="width:10%">판정</th><th>근거 인용</th></tr>`;
+  for (const l of a.labels) {
+    const mark = l.pending ? '<span class="miss">보류</span>'
+      : l.agreed ? "일치"
+      : '<span class="miss">재판정</span>';
+    const cite = l.quoteOk
+      ? `<span class="quote">"${escapeHtml(l.quote)}"</span>`
+      : `<span class="quote miss">${l.quote ? "원문에서 확인 불가" : "인용 없음"}</span>`;
+    h += `<tr><td class="num">${l.i}</td><td>${escapeHtml(l.text)}</td>
+      <td>${escapeHtml(l.skill)}</td><td>${escapeHtml(l.qtype)}</td><td>${mark}</td><td>${cite}</td></tr>`;
+  }
+  h += `</table>`;
+  const unverified = a.labels.filter(l => !l.quoteOk).length;
+  if (unverified) {
+    h += `<p class="quote miss">${unverified}건은 라벨의 근거 인용을 원문에서 확인하지 못했습니다. 해당 라벨은 참고용으로만 보세요.</p>`;
+  }
+
+  /* Ⅷ. 전사록 */
+  h += `<h2>Ⅷ. 면접 전사록 (가명화 적용)</h2>`;
+  for (const t of a.masked) {
+    h += `<div class="line"><span class="speaker">${escapeHtml(t.speaker)}:</span> ${escapeHtml(t.text)}</div>`;
+  }
+  if (a.maskLog.length) {
+    h += `<p class="quote">가명화 ${a.maskLog.length}건 적용됨 (${[...new Set(a.maskLog.map(m => m.label))].join(", ")}).</p>`;
+  }
+
+  h += `<div style="margin-top:30px; font-size:0.78rem; color:var(--muted); border-top:1px solid var(--border); padding-top:8px;">
+    본 문서는 AI를 활용한 교육용 시뮬레이션 결과물이며, 실제 상담 평가나 진단이 아닙니다.
+    최종 평가 권한은 수퍼바이저에게 있습니다.${a.guardHits ? ` 안전 가드레일에 의해 ${a.guardHits}건의 진단·처방성 표현이 제거되었습니다.` : ""}</div>`;
+
+  el.innerHTML = h;
+}
+
+/* ===================== 산출물 다운로드 ===================== */
+function reportMarkdown() {
+  if (!analysis) return "";
+  const a = analysis;
+  const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+  const s = a.stats;
+  const L = [];
+  L.push(`# ${config.title}`, "");
+  L.push(`- 실습생: ${stu.name || ""} ${stu.id || ""}`);
+  L.push(`- 생성일: ${new Date().toISOString().slice(0, 10)}`);
+  L.push(`- 모델: ${modelLabel()} (재판정: ${getStrongModel()})`, "");
+
+  L.push("## Ⅰ. 발화 지표", "");
+  L.push("| 지표 | 상담자 | 내담자 |", "|---|---|---|");
+  L.push(`| 발화 수 | ${s.counselorTurns} | ${s.clientTurns} |`);
+  L.push(`| 총 글자 수 | ${s.counselorChars} | ${s.clientChars} |`);
+  L.push(`| 발화 점유율 | ${s.counselorShare.toFixed(1)}% | ${s.clientShare.toFixed(1)}% |`);
+  L.push(`| 평균 발화 길이 | ${s.counselorAvgLen}자 | ${s.clientAvgLen}자 |`);
+  L.push(`| 차례 교대 | ${s.switches}회 (${s.switchRate.toFixed(1)}%) | |`, "");
+
+  L.push(`## Ⅱ. 접수면접 단계 충족 (${a.agg.stageCoverage.toFixed(1)}%)`, "");
+  L.push("| 단계 | 수행 | 근거 |", "|---|---|---|");
+  for (const st of a.stageMap) {
+    L.push(`| ${st.stage} | ${st.found ? "확인됨" : "확인 안 됨"} | ${st.found ? `[${st.turn}] "${st.quote}"` : (st.note || "해당 발화 없음")} |`);
+  }
+  L.push("");
+
+  L.push("## Ⅲ. 상담기술 사용 빈도", "");
+  L.push("| 상담기술 | 빈도 |", "|---|---|");
+  for (const [n, v] of Object.entries(a.agg.freq)) L.push(`| ${n} | ${v} |`);
+  L.push("");
+  L.push(`- 질문 유형: 개방형 ${a.agg.qfreq["개방형"] || 0} / 폐쇄형 ${a.agg.qfreq["폐쇄형"] || 0} / 질문 아님 ${a.agg.qfreq["해당없음"] || 0}`);
+  if (a.agg.pendingCount) L.push(`- 판정 보류: ${a.agg.pendingCount}건`);
+  L.push("");
+
+  L.push("## Ⅳ. 판정 신뢰도", "");
+  L.push(`- 2회 독립 판정 일치율: ${a.agg.agreementRate.toFixed(1)}% (기준 80%)`);
+  L.push(`- 재판정 비율: ${a.agg.readjudicatedRate.toFixed(1)}%`, "");
+
+  L.push("## Ⅴ. 상호작용 적절성 해석", "", a.interpretation || "(생성되지 않음)", "");
+
+  L.push("## Ⅵ. 대안 발문 제안", "");
+  if (a.alternatives && a.alternatives.length) {
+    L.push("| 실제 발화 | 대안 | 적용 기술 |", "|---|---|---|");
+    for (const alt of a.alternatives) L.push(`| ${alt.original} | ${alt.suggested} | ${alt.skill} |`);
+  } else L.push("(해당 없음)");
+  L.push("");
+
+  L.push("## Ⅶ. 면접 전사록 (가명화 적용)", "");
+  for (const t of a.masked) L.push(`**${t.speaker}:** ${t.text}`, "");
+
+  L.push("---", "본 문서는 교육용 시뮬레이션 결과물이며 실제 상담 평가·진단이 아닙니다. 최종 평가 권한은 수퍼바이저에게 있습니다.");
+  return L.join("\n");
+}
+
+function downloadBlob(name, text, type) {
+  const blob = new Blob(["﻿" + text], { type: type + ";charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function fileStem() {
+  const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+  return [stu.id, stu.name].filter(Boolean).join("_") || "결과";
+}
+function downloadMd() {
+  if (!analysis) { alert("먼저 분석을 실행해 주세요."); return; }
+  downloadBlob(`접수면접분석_${fileStem()}.md`, reportMarkdown(), "text/markdown");
+}
+function downloadCsv() {
+  if (!analysis) { alert("먼저 분석을 실행해 주세요."); return; }
+  const rows = [["상담기술", "빈도"]];
+  for (const [n, v] of Object.entries(analysis.agg.freq)) rows.push([n, v]);
+  rows.push([], ["질문유형", "빈도"]);
+  for (const k of QTYPES) rows.push([k, analysis.agg.qfreq[k] || 0]);
+  rows.push([], ["지표", "값"]);
+  rows.push(["2회 판정 일치율(%)", analysis.agg.agreementRate.toFixed(1)]);
+  rows.push(["단계 충족률(%)", analysis.agg.stageCoverage.toFixed(1)]);
+  rows.push(["상담자 발화 점유율(%)", analysis.stats.counselorShare.toFixed(1)]);
+  const csv = rows.map(r => r.map(c => `"${String(c == null ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  downloadBlob(`접수면접지표_${fileStem()}.csv`, csv, "text/csv");
+}
+function downloadTranscript() {
+  if (history.length < 2) { alert("면접 기록이 없습니다."); return; }
+  const turns = analysis ? analysis.masked : transcriptTurns();
+  downloadBlob(`접수면접전사록_${fileStem()}.txt`, transcriptPlain(turns), "text/plain");
+}
+
+/* ===================== 교수자 드라이브 제출 ===================== */
+async function submitResult() {
+  const url = (config.submitUrl || "").trim();
+  if (!url) {
+    alert("제출 URL이 설정되어 있지 않습니다.\n교수자가 배포한 설정이 적용되면 제출 기능이 활성화됩니다.");
+    return;
+  }
+  if (!analysis) { alert("먼저 [분석 실행]을 눌러 주세요."); return; }
+  const stu = JSON.parse(localStorage.getItem(LS.student) || "{}");
+  if (!confirm(`전사록과 분석 리포트를 교수자 드라이브로 제출할까요?\n제출자: ${stu.name || "(이름 없음)"} ${stu.id || ""}\n\n※ 이름과 학번은 [① 시작 설정] 탭에서 입력할 수 있습니다.`)) return;
+
+  const btn = document.getElementById("submitBtn");
+  const st = document.getElementById("submitStatus");
+  btn.disabled = true;
+  st.textContent = "제출 중...";
+  st.style.color = "var(--muted)";
+  try {
+    const payload = {
+      app: APP_ID,
+      title: config.title,
+      studentName: stu.name || "",
+      studentId: stu.id || "",
+      model: modelLabel(),
+      strongModel: getStrongModel(),
+      submittedAt: new Date().toISOString(),
+      transcript: transcriptPlain(analysis.masked),
+      report: reportMarkdown(),
+      metrics: {
+        agreementRate: Number(analysis.agg.agreementRate.toFixed(1)),
+        stageCoverage: Number(analysis.agg.stageCoverage.toFixed(1)),
+        counselorShare: Number(analysis.stats.counselorShare.toFixed(1)),
+        counselorTurns: analysis.stats.counselorTurns,
+        clientTurns: analysis.stats.clientTurns,
+        pendingCount: analysis.agg.pendingCount
+      }
+    };
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("서버 응답 오류 (HTTP " + res.status + ")");
+    let j = null;
+    try { j = await res.json(); } catch (e) {}
+    if (j && j.ok === false) throw new Error(j.error || "저장 실패");
+    st.textContent = "✔ 제출 완료" + (j && j.file ? " (" + j.file + ")" : "");
+    st.style.color = "green";
+  } catch (e) {
+    st.textContent = "✖ 제출 실패: " + e.message;
+    st.style.color = "var(--danger)";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ===================== 세션 저장/복원 ===================== */
+function saveSession() {
+  try {
+    localStorage.setItem(LS.session, JSON.stringify({ history, sessionActive, sessionId, analysis }));
+  } catch (e) {
+    // 용량 초과 시 분석 결과는 빼고 대화만 보존한다.
+    try { localStorage.setItem(LS.session, JSON.stringify({ history, sessionActive, sessionId })); } catch (e2) {}
+  }
+}
+function restoreSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS.session));
+    if (s && s.history && s.history.length > 0) {
+      history = s.history;
+      sessionActive = s.sessionActive !== false;
+      sessionId = s.sessionId || newSessionId();
+      for (const m of history) addBubble(m.role, m.text);
+      setStatus(`이전 면접이 복원되었습니다 (${history.length}턴)`);
+      if (s.analysis) {
+        analysis = s.analysis;
+        for (const st of STEPS) stepState[st.key] = { status: "done", note: "" };
+        renderSteps();
+        renderReport();
+      }
+    }
+  } catch (e) {}
+}
+
+/* ===================== UI 도우미 ===================== */
+function addBubble(role, text) {
+  const win = document.getElementById("chatWindow");
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "counselor" ? "counselor" : "client");
+  const stack = document.createElement("div");
+  stack.className = "stack";
+  const who = document.createElement("div");
+  who.className = "who";
+  who.style.textAlign = role === "counselor" ? "right" : "left";
+  who.textContent = role === "counselor" ? "상담자 (나)" : "내담자";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  stack.appendChild(who);
+  stack.appendChild(bubble);
+  div.appendChild(stack);
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+function addTyping() {
+  const win = document.getElementById("chatWindow");
+  const div = document.createElement("div");
+  div.className = "typing";
+  div.textContent = "내담자가 입력 중...";
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+  return div;
+}
+function setStatus(t) { document.getElementById("chatStatus").textContent = t; }
+function setSendEnabled(on) { document.getElementById("sendBtn").disabled = !on; }
+function showError(msg) {
+  const box = document.getElementById("chatError");
+  box.textContent = msg;
+  box.style.display = "block";
+}
+function hideError() { document.getElementById("chatError").style.display = "none"; }
+function showSafetyBanner() {
+  const b = document.getElementById("safetyBanner");
+  b.innerHTML = CRISIS_NOTICE;
+  b.style.display = "block";
+}
+</script>
+</body>
+</html>
