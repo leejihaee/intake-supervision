@@ -1,0 +1,19 @@
+# 전재 금지 원자료 — 공개 저장소에 올리지 않는다
+# (한국청소년상담복지개발원 사례집 2종, 상담기술 모음)
+sources/
+
+# 사례에서 파생한 페르소나 — 비공개 배포
+personas/
+
+# 학생 세션 기록·리포트
+sessions/
+reports/
+
+# Claude Code 워크트리 체크아웃 (저장소 안에 저장소)
+.claude/worktrees/
+
+# 작업 중 임시 파일
+*.tmp
+~$*
+Thumbs.db
+.DS_Store
