@@ -2,6 +2,10 @@
 
 이 문서의 그림은 모두 Mermaid로 그렸습니다. GitHub에서 그대로 렌더링됩니다.
 
+> 2026-08-20 현행화 — 페르소나 풀(약 11종·학생 선택·세션 고정), 연기 규칙 9,
+> 제공자 3종(Gemini·Timely·OpenAI 호환), 리포트의 비언어 2종 고지가 반영됐습니다.
+> 전체 구성과 결정 기록은 [docs/FINAL_DESIGN.md](docs/FINAL_DESIGN.md)와 [docs/AGENT_TASKS.md](docs/AGENT_TASKS.md) 참조.
+
 - 색 구분 — 파랑 계열 `코드가 처리하는 부분` · 자주 계열 `LLM이 판단하는 부분` · 붉은 계열 `사람 개입 / 차단·강등`
 - 관련 문서 — [README.md](README.md) · 설계서 원본은 `class_material/상담심리_접수면접_Agent_워크플로우_설계.md`
 
@@ -47,13 +51,13 @@ flowchart TB
         C5["guardrail<br/>위기 차단 · 진단 표현 제거"]
         C6["aggregator<br/>빈도 · 충족률 · 일치율"]
         C7["report_writer<br/>md · csv · txt · PDF"]
-        C8["llm_provider<br/>Gemini 직접 / Timely 중계"]
+        C8["llm_provider<br/>Gemini · Timely · OpenAI 호환(무료)"]
         C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5 ~~~ C6 ~~~ C7 ~~~ C8
     end
 
     subgraph L5["L5 · 상태 · 산출물"]
         direction LR
-        T1["intake_protocol.json<br/>교수자 배포 설정"]
+        T1["설정 · 페르소나<br/>intake_protocol.json<br/>personas.json (비공개)"]
         T2["localStorage<br/>세션 · 설정 · API 키"]
         T3["학생 산출물<br/>리포트 · 지표 · 전사록"]
         T4["교수자 드라이브<br/>제출 파일 + 현황 시트"]
@@ -141,6 +145,9 @@ flowchart TB
     class WARN warn
 ```
 
+S1과 S2 사이에 **페르소나 선택**이 있습니다 — 페르소나 파일을 가져온 경우 학생이 목록에서
+1종을 고르고, 그 선택은 세션이 끝날 때까지 고정됩니다 (파일이 없으면 내장 김교육으로 진행).
+
 | 게이트 | 판정 | 미달 시 |
 |---|---|---|
 | G1 키 연결 확인 | `FAIL-CLOSED` | 면접을 시작할 수 없음 |
@@ -204,6 +211,9 @@ flowchart LR
     class A4,A5,A6,A7,A10,A11 llm
     class A12 guard
 ```
+
+12번 가드레일은 진단·처방 표현 차단과 함께 **비언어 2종(관심기울이기·관찰하기) 고지 문구**를
+기술 빈도표에 삽입합니다 — 텍스트 실습에서 관찰되지 않아 평가하지 않는다는 안내입니다.
 
 **실패 시 처리** — 파싱 실패는 재시도 1회 후 해당 묶음만 건너뜁니다. 단계 매핑이 실패하면 전체를 `확인 불가`로 두고 경고를 남긴 뒤 계속 진행합니다. 어느 단계가 실패해도 파이프라인 전체가 멈추지는 않습니다.
 

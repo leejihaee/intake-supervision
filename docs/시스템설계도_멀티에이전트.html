@@ -151,8 +151,8 @@
   <header class="head">
     <div class="kicker">시스템 설계 · MULTI-AGENT DESIGN</div>
     <h1>상담심리 접수면접 실습 시스템</h1>
-    <div class="sub">교수자의 상담사례집·상담기술 자료집을 오프라인 멀티에이전트가 설정으로 바꾸고, 학생은 브라우저 웹앱에서 실습한다</div>
-    <div class="meta">v2.0 계획안 · 2026-08-14 · leejihaee/intake-supervision</div>
+    <div class="sub">교수자의 상담사례집·상담기술 자료집을 오프라인 에이전트가 설정으로 바꾸고, 학생은 브라우저 웹앱에서 실습한다</div>
+    <div class="meta">v3.1 현행화 · 2026-08-20 · leejihaee/intake-supervision · 과업지시서 <a href="AGENT_TASKS.md" style="color:inherit">AGENT_TASKS.md</a> · 최종 설계서 <a href="FINAL_DESIGN.md" style="color:inherit">FINAL_DESIGN.md</a></div>
   </header>
 
   <div class="legend">
@@ -190,24 +190,25 @@
         <li><b>청소년상담사례집</b> 273쪽 · 사례 7건</li>
         <li><b>상담사례연구집 2014</b> 190쪽 · 사례 7건</li>
         <li><b>상담기술 모음</b> 221쪽 · 7장 14기술</li>
-        <li>접수면접 단계 체크리스트 · 배정 규칙</li>
+        <li>접수면접 단계 7항목 · 연기 규칙 9개</li>
+        <li><b>사례 선별 확정</b> — 자살 1건 · 성 영역 2건 제외 → 후보 11건</li>
       </ul>
-      <p style="color:var(--human)">※ 두 사례집은 전재 금지 자료 — 산출 페르소나는 공개 저장소에 올리지 않는다.</p>
+      <p style="color:var(--human)">※ 두 사례집은 전재 금지 자료 — 산출 페르소나는 비공개(LMS)로만 배포한다.</p>
     </div>
 
     <div class="ar2 arrow">→</div>
 
     <!-- 산출물 -->
     <div class="a-output box b-out">
-      <h3><span class="st st-todo"></span>산출물 · 런타임</h3>
+      <h3><span class="st st-part"></span>산출물 · 런타임</h3>
       <ul>
-        <li><code>personas/*.json</code> — 비공개 배포</li>
-        <li><code>skill_taxonomy.json</code> — 14기술 정의·앵커·변별</li>
-        <li><code>intake_protocol.json</code> — 수업 설정</li>
+        <li><span class="st st-part"></span><code>personas.json</code> — <b>10종 저작 완료 · 교수자 검수 대기</b> (후보 11건 중 1건 위기 필터 제외)</li>
+        <li><span class="st st-todo"></span><code>skill_taxonomy.json</code> — 12종 정의 + 앵커 46 + 변별 6쌍 <b>저작 완료 + 앱 연동 구현</b> · 검수 대기</li>
+        <li><span class="st st-done"></span><code>intake_protocol.json</code> — 규칙 9 · 루브릭 2종 반영</li>
       </ul>
       <p style="border-top:1px dashed var(--rule);padding-top:7px">
-        <b style="color:var(--out)">웹앱 (브라우저 단일 파일)</b><br>
-        역할극 세션 → 12단계 분석 → 8절 리포트.
+        <b style="color:var(--out)">웹앱 (브라우저 단일 파일) — 구현 완료</b><br>
+        내담자 선택(세션 고정) → 역할극 → 12단계 분석 → 8절 리포트(비언어 2종 고지).
         서브에이전트를 두지 않고 <b>산출물만 읽는다.</b>
       </p>
     </div>
@@ -216,51 +217,56 @@
 
     <!-- 시스템 -->
     <div class="a-system system">
-      <div class="syshead">저작 파이프라인 — 오프라인 멀티에이전트 (자료가 바뀔 때만 실행)</div>
+      <div class="syshead">저작 파이프라인 — Claude Code 대화형 에이전트 (자료가 바뀔 때만 실행)</div>
 
       <div class="sys-left">
         <div class="box b-agent" style="border-style:dashed">
-          <h3><span class="st st-todo"></span>파이프라인 구성</h3>
-          <p>어떤 사례를 페르소나로 만들지, 기술 분류를 몇 종으로 둘지, 배포 범위를 어디까지 할지 — 교수자의 결정을 설정으로 고정한 뒤 각 에이전트에 넘긴다.</p>
+          <h3><span class="st st-done"></span>구성 확정 (8/20 교수자 결정)</h3>
+          <p>사례당 페르소나 1종 · 자살 1건과 성 영역 2건 제외로 <b>후보 11건</b> · 비공개(LMS) 배포 · 학생이 목록에서 직접 선택 · 기술 분류는 <b>12종만 판정</b>하고 비언어 2종은 리포트에 고지.</p>
         </div>
 
         <div class="box b-agent">
-          <h3><span class="st st-todo"></span>검증 라인</h3>
-          <p><b>label-benchmarker</b> — 자료집의 기술별 예시를 정답지로 삼아 라벨러의 <b>정확도</b>를 잰다.</p>
-          <p>지금 앱은 같은 발화를 두 번 판정해 일치율만 본다. 두 번 다 틀려도 100%가 나오므로 <b>맞는지는 재지 못한다.</b> 정답지가 생기면 처음으로 타당도를 잴 수 있고, 틀리는 혼동 쌍을 변별 기준으로 되먹여 함께 올릴 수 있다.</p>
-          <p><b>config-validator</b> — 스키마·개수·공개 금지 항목을 코드로 점검한다.</p>
+          <h3><span class="st st-part"></span>검증 라인</h3>
+          <p><b>직접 인용 자기검증</b> <i>(구현 완료)</i> — 저작물 전 문자열을 원문과 대조, 공백 제거 12자 이상 일치가 0건이어야 통과. 시범 3종 모두 1회 통과.</p>
+          <p><b>label-benchmarker</b> <i>(측정 완료)</i> — 앵커 46개 정답지 기준 정확도 <b>85.9%</b>, 최다 혼동은 공감↔감정반영 (Claude 프록시 측정 — 런타임 제공자 측정은 교수자 키 확보 후). 변별 기준 보완 초안이 benchmark.md에 있다.</p>
+          <p><b>release-checker</b> <i>(실행 중)</i> — 스키마·종수·비공개 경계·인용 0건을 배포 직전 일괄 점검.</p>
+          <p style="border-top:1px dashed var(--rule);padding-top:7px"><b>지원 에이전트 5종</b> <i>(8/20 도입 · .claude/agents)</i> — trial-checker(검수 보조·opus) · release-checker(배포 점검·sonnet) · doc-sync(문서 대조·haiku) + 2차용 taxonomy-curator · label-benchmarker.</p>
         </div>
       </div>
 
       <div class="loopcol">
-        <div class="loop" title="반려 루프"></div>
-        <div class="loop" title="개선 루프"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div class="loop" title="재작성 루프"></div>
+          <span style="font-size:.62rem;color:var(--loop);text-align:center;line-height:1.25">재작성<br>루프</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div class="loop" title="개선 루프 (2차)"></div>
+          <span style="font-size:.62rem;color:var(--loop);text-align:center;line-height:1.25">개선<br>루프·2차</span>
+        </div>
       </div>
 
       <div class="sys-right">
         <div class="box b-agent">
-          <h3><span class="st st-todo"></span>A · 페르소나 라인</h3>
+          <h3><span class="st st-part"></span>A · 페르소나 라인 — 10종 저작 완료 (10/10)</h3>
           <ul>
-            <li><b>case-splitter</b> — 사례 단위 분할 <i>(코드)</i></li>
-            <li><b>case-extractor</b> — 인적사항·주호소·발달사·행동관찰·SCT 추출</li>
-            <li><b>deidentifier</b> — 직접 인용 대조, 재식별 위험 완화 <i>(코드+LLM)</i></li>
-            <li><b>persona-builder</b> — 말투·자기개방 곡선·금지 주제 작성</li>
-            <li><b>persona-critic</b> — 사례 모순·과도한 위기 소재 점검 <b>→ 반려 시 재작성</b></li>
+            <li><b>case-extractor</b> <i>(sonnet · .claude/agents)</i> — 8필드 원자료 추출 + 쪽수 근거 · 위기 사례면 중단 보고</li>
+            <li><b>persona-writer</b> <i>(opus · .claude/agents)</i> — 재서술·가명화·첫반응 지침 저작 · 인용 자기검증까지 수행</li>
+            <li><b>교수자 검수</b> — 10종 대기 중 (REVIEW_ALL.md · 점검표 REVIEW_CHECKLIST.md). 추출 단계 위기 필터가 1건(2014-2)을 실제로 걸러냄</li>
           </ul>
         </div>
 
         <div class="box b-agent">
-          <h3><span class="st st-todo"></span>B · 기술 분류 라인</h3>
+          <h3><span class="st st-todo"></span>B · 기술 분류 라인 <i>(2차)</i></h3>
           <ul>
-            <li><b>taxonomy-extractor</b> — 7장 14기술의 정의·핵심 요소</li>
+            <li><b>taxonomy-extractor</b> — 판정 대상 12종의 정의·핵심 요소 (비언어 2종은 평가 밖·고지)</li>
             <li><b>anchor-curator</b> — 기술별 실제 발화 예시 = <b>정답지</b></li>
             <li><b>boundary-writer</b> — 혼동 쌍 변별 기준<br>재진술↔요약 · 공감↔감정반영 · 직면↔해석</li>
           </ul>
         </div>
 
         <div class="box b-agent" style="border-style:dashed">
-          <h3><span class="st st-part"></span>런타임 LLM 판단 지점 5종</h3>
-          <p>웹앱 안에서 도는 부분. 역할 연기 · 기술 라벨링(2회+재판정) · 단계 매핑 · 상호작용 해석 · 대안 발문. <b>이미 구현되어 있고</b>, 위 산출물을 프롬프트에 실어 품질이 올라간다.</p>
+          <h3><span class="st st-done"></span>런타임 LLM 판단 지점 5종 — 구현 완료</h3>
+          <p>웹앱 안에서 도는 부분. 역할 연기(선택 페르소나·규칙 9) · 기술 라벨링(2회+재판정) · 단계 매핑 · 상호작용 해석 · 대안 발문. 페르소나 선택 드롭다운과 세션 고정, 비언어 2종 고지 문구까지 반영되어 있다.</p>
         </div>
       </div>
     </div>
@@ -272,7 +278,7 @@
       <div class="person" style="gap:7px">
         <div class="avatar" style="background:var(--agent-bg);border-color:var(--agent);font-size:1.05rem;color:var(--agent);font-weight:800">AI</div>
         <b style="color:var(--agent)">저작 파이프라인</b>
-        <p>출판 자료를 읽어 페르소나와 기술 분류를 만들고, 스스로 검수·측정해 되먹인다. 교수자는 결과를 승인하거나 반려한다.</p>
+        <p>출판 자료를 읽어 페르소나(현행)와 기술 분류(2차)를 만들고, 인용 자기검증으로 스스로 걸러낸다. 교수자는 점검표를 보고 승인하거나 반려한다.</p>
       </div>
 
       <div class="box b-tool">
@@ -281,17 +287,17 @@
           <li>PDF 구조 파싱 · 사례 경계 검출</li>
           <li>인용 원문 대조 (문자열 매칭)</li>
           <li>가명화 · 재식별 위험 검사</li>
-          <li>Gemini / Timely API</li>
+          <li>Gemini · Timely · <b>OpenAI 호환(무료 Solar)</b> API — 429 자동 재시도</li>
         </ul>
       </div>
 
       <div class="box b-tool">
         <h3>Memory</h3>
         <ul>
-          <li>추출 사례 구조 + 근거 쪽수</li>
-          <li>기술별 앵커 정답지</li>
-          <li>벤치마크 이력 (개선 추적)</li>
-          <li>반려 사유 로그</li>
+          <li>원자료 raw.md + 근거 쪽수</li>
+          <li>검수 점검표 · 변형 기록 (TRIAL_REVIEW)</li>
+          <li>후보 목록 · 제외 결정 (CANDIDATES)</li>
+          <li>기술별 앵커 정답지 · 벤치마크 이력 <i>(2차)</i></li>
         </ul>
       </div>
     </div>
@@ -301,14 +307,14 @@
 
   <div class="note">
     <b>되먹임 두 개가 이 설계의 핵심입니다.</b>
-    위쪽 루프 — <b>persona-critic</b>이 사례와 모순되는 진술을 찾으면 <b>persona-builder</b>로 되돌려 다시 쓰게 한다(최대 2회).
-    아래쪽 루프 — <b>label-benchmarker</b>가 정답지 대비 정확도를 재고, 자주 틀리는 혼동 쌍을 <b>boundary-writer</b>가 변별 기준으로 명문화해 프롬프트에 되먹인다.
-    사람이 매번 검수하지 않아도 품질이 스스로 올라가되, <b>배포 승인과 최종 수퍼비전은 교수자에게 남는다.</b>
+    위쪽 루프 — <b>persona-writer</b>가 직접 인용 검사(12자 문턱)에 걸리면 해당 필드를 <b>스스로 다시 쓰고 재검사</b>한다. 10종 전수 재검사에서 12자 일치 0건을 확인했다.
+    아래쪽 루프 <i>(2차)</i> — <b>label-benchmarker</b>가 정답지 대비 정확도를 재고, 자주 틀리는 혼동 쌍을 <b>boundary-writer</b>가 변별 기준으로 명문화해 프롬프트에 되먹인다.
+    자동 검증이 돌더라도 <b>배포 승인과 최종 수퍼비전은 교수자에게 남는다.</b>
   </div>
 
   <div class="foot">
-    <div>현재 상태 — 웹앱·배포·분석 파이프라인은 <b>완료</b>. 페르소나(김교육 1종 하드코딩)와 상담기술 분류(임의 12종)는 <b>부분</b>. 저작 파이프라인 전체는 <b>미착수</b>.</div>
-    <div>정해야 할 것 — 작업 폴더 통합 · 비언어 2종(관심기울이기·관찰하기) 처리 방침 · 페르소나 공개 범위 · 페르소나 개수와 사례 선택. 자세한 내용은 <code>계획서_자료연동과_서브에이전트.md</code> 참조.</div>
+    <div>현재 상태 (8/20) — 웹앱·배포·분석 파이프라인 <b>완료</b> (선택 드롭다운·연기 규칙 9·고지 문구 포함). 페르소나 <b>10종 저작 완료 · 교수자 검수 대기</b>. B 라인 산출물(앵커 46 · 변별 6쌍) 저작 완료, 정확도 벤치마크 <b>85.9%</b>(프록시), 배포 전 점검 <b>전체 PASS</b>.</div>
+    <div>결정 완료 — 12종 판정 + 비언어 2종 고지 · 비공개(LMS) 배포 · 사례당 1종(후보 11건) · 학생 직접 선택 · 저작 모델은 난이도별 sonnet/opus · 지원 에이전트 5종 · OpenAI 호환 제공자(무료 Solar 경로, <code>FREE_API_PILOT.md</code> 시범 후 학생 안내). 상세는 <code>AGENT_TASKS.md</code>의 결정 기록 참조.</div>
   </div>
 
 </div>
