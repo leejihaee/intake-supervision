@@ -1,0 +1,626 @@
+<meta charset="utf-8">
+<title>상담심리 접수면접 실습 웹앱 — 설계도</title>
+
+<style>
+  :root {
+    --ground: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #232b36;
+    --ink-soft: #5d6875;
+    --ink-faint: #8a939e;
+    --rule: #dfe4ea;
+
+    --human: #a94f57;
+    --human-bg: #fbf0f1;
+    --control: #2f4260;
+    --control-bg: #eef1f6;
+    --llm: #8c5b6b;
+    --llm-bg: #f8f0f3;
+    --code: #5b6b8c;
+    --code-bg: #eef1f7;
+    --state: #3c6b3c;
+    --state-bg: #eff5ef;
+    --guard: #8a6a2e;
+    --guard-bg: #faf4e9;
+
+    --sans: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "D2Coding", Consolas, "Courier New", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #12161c;
+      --surface: #1a1f27;
+      --ink: #e2e7ee;
+      --ink-soft: #a3adba;
+      --ink-faint: #74808e;
+      --rule: #2c3440;
+
+      --human: #dd949a;  --human-bg: #2b1d20;
+      --control: #9db4d6; --control-bg: #1a212c;
+      --llm: #d6a3b4;    --llm-bg: #2a1f24;
+      --code: #a3b5d6;   --code-bg: #1b212d;
+      --state: #8fc08f;  --state-bg: #1a241a;
+      --guard: #d4b075;  --guard-bg: #282116;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #12161c;
+    --surface: #1a1f27;
+    --ink: #e2e7ee;
+    --ink-soft: #a3adba;
+    --ink-faint: #74808e;
+    --rule: #2c3440;
+
+    --human: #dd949a;  --human-bg: #2b1d20;
+    --control: #9db4d6; --control-bg: #1a212c;
+    --llm: #d6a3b4;    --llm-bg: #2a1f24;
+    --code: #a3b5d6;   --code-bg: #1b212d;
+    --state: #8fc08f;  --state-bg: #1a241a;
+    --guard: #d4b075;  --guard-bg: #282116;
+  }
+  :root[data-theme="light"] {
+    --ground: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #232b36;
+    --ink-soft: #5d6875;
+    --ink-faint: #8a939e;
+    --rule: #dfe4ea;
+
+    --human: #a94f57;  --human-bg: #fbf0f1;
+    --control: #2f4260; --control-bg: #eef1f6;
+    --llm: #8c5b6b;    --llm-bg: #f8f0f3;
+    --code: #5b6b8c;   --code-bg: #eef1f7;
+    --state: #3c6b3c;  --state-bg: #eff5ef;
+    --guard: #8a6a2e;  --guard-bg: #faf4e9;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 24px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+  }
+
+  /* ---------- 표지 ---------- */
+  .masthead { display: flex; flex-direction: column; gap: 6px; }
+  .masthead .kicker {
+    font-size: 0.72rem; letter-spacing: 0.16em; font-weight: 700;
+    color: var(--ink-faint); text-transform: uppercase;
+  }
+  .masthead h1 {
+    font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800;
+    letter-spacing: -0.02em; text-wrap: balance; line-height: 1.25;
+  }
+  .masthead .sub { font-size: 0.95rem; color: var(--ink-soft); }
+  .masthead .meta {
+    font-family: var(--mono); font-size: 0.76rem; color: var(--ink-faint); margin-top: 4px;
+  }
+  .masthead .meta a { color: inherit; }
+
+  /* ---------- 그림 공통 ---------- */
+  figure { display: flex; flex-direction: column; gap: 14px; }
+  figure > figcaption {
+    order: -1; display: flex; flex-direction: column; gap: 3px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 9px;
+  }
+  figcaption .fig-no {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em;
+    font-weight: 700; color: var(--ink-faint);
+  }
+  figcaption .fig-title { font-size: 1.18rem; font-weight: 800; letter-spacing: -0.01em; }
+  figcaption .fig-claim { font-size: 0.86rem; color: var(--ink-soft); text-wrap: pretty; }
+
+  .scroller { overflow-x: auto; }
+
+  /* ---------- 범례 ---------- */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 6px 18px;
+    font-size: 0.78rem; color: var(--ink-soft);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i {
+    width: 11px; height: 11px; border-radius: 3px; flex: none;
+    border: 1.5px solid currentColor;
+  }
+
+  /* ---------- 계층도 ---------- */
+  .layers { display: flex; flex-direction: column; gap: 0; min-width: 900px; }
+  .layer { display: grid; grid-template-columns: 76px 1fr; gap: 16px; align-items: stretch; }
+  .layer .rail {
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+    text-align: right; padding-top: 4px;
+  }
+  .rail .lv { font-family: var(--mono); font-size: 1rem; font-weight: 700; letter-spacing: 0.02em; }
+  .rail .en { font-size: 0.68rem; color: var(--ink-faint); letter-spacing: 0.04em; }
+
+  .band {
+    border: 1.5px solid; border-radius: 11px; padding: 15px 17px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .band > h3 { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+  .band > h3 code { font-family: var(--mono); font-size: 0.88em; font-weight: 700; }
+  .band p { font-size: 0.83rem; color: var(--ink-soft); }
+
+  .band.human   { border-color: var(--human);   background: var(--human-bg); }
+  .band.human > h3   { color: var(--human); }
+  .band.control { border-color: var(--control); background: var(--control-bg); }
+  .band.control > h3 { color: var(--control); }
+  .band.llm     { border-color: var(--llm);     background: var(--llm-bg); }
+  .band.llm > h3     { color: var(--llm); }
+  .band.code    { border-color: var(--code);    background: var(--code-bg); }
+  .band.code > h3    { color: var(--code); }
+  .band.state   { border-color: var(--state);   background: var(--state-bg); }
+  .band.state > h3   { color: var(--state); }
+
+  .cards { display: grid; gap: 9px; }
+  .cards.c2 { grid-template-columns: repeat(2, 1fr); }
+  .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+  .cards.c4 { grid-template-columns: repeat(4, 1fr); }
+  .cards.c5 { grid-template-columns: repeat(5, 1fr); }
+
+  .cards > div {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .cards b { font-size: 0.86rem; font-weight: 700; letter-spacing: -0.005em; }
+  .cards b code, .cards .id {
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .cards small { font-size: 0.765rem; color: var(--ink-soft); line-height: 1.5; }
+  .cards .n {
+    font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
+    color: var(--ink-faint); letter-spacing: 0.03em;
+  }
+
+  .flow-gap {
+    display: grid; grid-template-columns: 76px 1fr; gap: 16px;
+    padding: 7px 0;
+  }
+  .flow-gap .note {
+    grid-column: 2; font-size: 0.76rem; color: var(--ink-faint);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .flow-gap .arrow { font-size: 0.95rem; color: var(--ink-soft); }
+
+  /* ---------- 워크플로우 ---------- */
+  .stages { display: flex; flex-direction: column; gap: 9px; min-width: 720px; }
+  .stage {
+    display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: start;
+    background: var(--surface); border: 1px solid var(--rule);
+    border-left: 4px solid var(--ink-faint); border-radius: 9px; padding: 12px 16px;
+  }
+  .stage .sid {
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 700; color: var(--ink-faint);
+    letter-spacing: 0.02em; padding-top: 2px;
+  }
+  .stage h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 2px; }
+  .stage p { font-size: 0.815rem; color: var(--ink-soft); }
+  .stage.s-code    { border-left-color: var(--code); }
+  .stage.s-code h4 { color: var(--code); }
+  .stage.s-llm     { border-left-color: var(--llm); }
+  .stage.s-llm h4  { color: var(--llm); }
+  .stage.s-mixed   { border-left-color: var(--control); }
+  .stage.s-mixed h4{ color: var(--control); }
+
+  .gate {
+    border: 1.5px solid var(--human); background: var(--human-bg);
+    border-radius: 9px; padding: 12px 18px;
+    display: grid; grid-template-columns: 92px 1fr auto; gap: 16px; align-items: center;
+  }
+  .gate .sid { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; color: var(--human); }
+  .gate h4 { font-size: 0.95rem; font-weight: 800; color: var(--human); }
+  .gate p { font-size: 0.81rem; color: var(--ink-soft); }
+  .gate .verdict {
+    font-family: var(--mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em;
+    border: 1.5px solid currentColor; border-radius: 5px; padding: 3px 8px; white-space: nowrap;
+  }
+  .gate .verdict.closed { color: var(--human); }
+  .gate .verdict.open   { color: var(--guard); }
+
+  .connector {
+    text-align: center; font-size: 0.9rem; color: var(--ink-faint); line-height: 1;
+  }
+
+  .loop {
+    border: 1.5px dashed var(--llm); border-radius: 9px; padding: 13px 16px;
+    display: grid; grid-template-columns: 92px 1fr; gap: 16px;
+  }
+  .loop .sid { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; color: var(--llm); }
+  .loop h4 { font-size: 0.95rem; font-weight: 700; color: var(--llm); margin-bottom: 5px; }
+  .loop p { font-size: 0.81rem; color: var(--ink-soft); }
+  .loop .fail { margin-top: 7px; font-size: 0.775rem; color: var(--ink-faint); }
+
+  /* ---------- SVG ---------- */
+  .figsvg { display: block; width: 100%; height: auto; min-width: 860px; }
+  .figsvg text { font-family: var(--sans); fill: var(--ink); }
+  .figsvg .bx { fill: var(--surface); stroke-width: 1.5; }
+  .figsvg .bx-llm  { stroke: var(--llm); }
+  .figsvg .bx-code { stroke: var(--code); }
+  .figsvg .bx-src  { stroke: var(--ink-faint); }
+  .figsvg .t  { font-size: 13px; font-weight: 700; }
+  .figsvg .t2 { font-size: 11px; fill: var(--ink-soft); }
+  .figsvg .tl { font-size: 11px; font-weight: 700; fill: var(--ink-soft); }
+  .figsvg .lane { font-size: 12px; font-weight: 800; fill: var(--ink-faint); letter-spacing: 0.03em; }
+  .figsvg .ln { fill: none; stroke: var(--ink-faint); stroke-width: 1.5; }
+  .figsvg .ln-hot { fill: none; stroke: var(--human); stroke-width: 1.8; }
+
+  /* ---------- 원칙 ---------- */
+  .principles {
+    border: 1.5px solid var(--rule); border-radius: 11px; background: var(--surface);
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .principles h3 { font-size: 0.95rem; font-weight: 800; }
+  .principles ol { display: flex; flex-direction: column; gap: 7px; padding-left: 0; list-style: none; }
+  .principles li { font-size: 0.855rem; color: var(--ink-soft); display: flex; gap: 9px; }
+  .principles li b { color: var(--ink); font-weight: 700; }
+  .principles li .num {
+    font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none;
+  }
+
+  .colophon {
+    border-top: 1px solid var(--rule); padding-top: 14px;
+    font-size: 0.775rem; color: var(--ink-faint); display: flex; flex-direction: column; gap: 3px;
+  }
+  .colophon code { font-family: var(--mono); }
+
+  @media (max-width: 720px) {
+    .sheet { padding: 28px 14px 56px; gap: 42px; }
+  }
+</style>
+
+<div class="sheet">
+
+  <header class="masthead">
+    <div class="kicker">설계도 · Architecture</div>
+    <h1>상담심리 접수면접 실습 웹앱</h1>
+    <div class="sub">가상 내담자 역할극 &rarr; 전사록 분석 &rarr; 표준화 피드백 리포트 · 대학원 상담심리 수업용</div>
+    <div class="meta">v1.0 · 2026-08-06 · leejihaee/intake-supervision · GitHub Pages 배포</div>
+  </header>
+
+  <!-- =============== 그림 1 : 계층 구조 =============== -->
+  <figure>
+    <figcaption>
+      <span class="fig-no">FIG. 1</span>
+      <span class="fig-title">계층 구조 (L1&ndash;L5)</span>
+      <span class="fig-claim">서브에이전트 없는 단일 HTML 앱이다. 나뉘는 것은 에이전트가 아니라 <b>판단의 주체</b> — 무엇을 LLM에 맡기고 무엇을 코드가 확정하는가가 층을 가른다.</span>
+    </figcaption>
+
+    <div class="legend">
+      <span style="color:var(--human)"><i></i>사람 개입 지점</span>
+      <span style="color:var(--control)"><i></i>제어 (단일 파일 오케스트레이션)</span>
+      <span style="color:var(--llm)"><i></i>LLM 판단</span>
+      <span style="color:var(--code)"><i></i>코드 처리 (결정적)</span>
+      <span style="color:var(--state)"><i></i>상태 · 산출물</span>
+    </div>
+
+    <div class="scroller">
+    <div class="layers">
+
+      <div class="layer">
+        <div class="rail"><div class="lv">L1</div><div class="en">Human</div></div>
+        <div class="band human">
+          <h3>사람</h3>
+          <div class="cards c2">
+            <div>
+              <b>교수자</b>
+              <small><code>intake_protocol.json</code> 배포(내담자 사전정보·단계·기술 분류표) · Apps Script 배포 · <b>최종 수퍼비전 평가</b></small>
+            </div>
+            <div>
+              <b>실습생 (학생)</b>
+              <small>본인 API 키 입력 · 상담자 역할로 접수면접 진행 · 리포트 확인 후 제출</small>
+            </div>
+          </div>
+          <p>리포트는 <b>수퍼바이저 검토 전의 예비 자료</b>다. 종합 점수·등급을 매기지 않고, 진단·처방 표현은 코드가 제거한다.</p>
+        </div>
+      </div>
+
+      <div class="flow-gap"><div class="note"><span class="arrow">&darr;&nbsp;&uarr;</span> 설정 배포 &darr; / 리포트·경고 &uarr;</div></div>
+
+      <div class="layer">
+        <div class="rail"><div class="lv">L2</div><div class="en">Control</div></div>
+        <div class="band control">
+          <h3>제어 &mdash; <code>index.html</code> 단일 파일</h3>
+          <div class="cards c3">
+            <div><b>모드 분기</b><small>역할극 세션 / 분석 파이프라인</small></div>
+            <div><b><code>runAnalysis()</code></b><small>12단계 순차 실행 · 단계별 코드/LLM 태그와 결과를 화면에 표시</small></div>
+            <div><b>실패 처리</b><small>재시도 1회 &rarr; 해당 묶음 건너뜀 &rarr; 경고 누적 후 계속 진행</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-gap"><div class="note"><span class="arrow">&darr;</span> 단계별 호출</div></div>
+
+      <div class="layer">
+        <div class="rail"><div class="lv">L3</div><div class="en">LLM</div></div>
+        <div class="band llm">
+          <h3>LLM 판단 지점 &mdash; 5종</h3>
+          <div class="cards c5">
+            <div><span class="n">매 턴 · temp 0.8</span><b>내담자 역할 연기</b><small>사전 정보 기반 응답, 없는 사실 생성 금지</small></div>
+            <div><span class="n">3회 · temp 0 / 0.3</span><b>상담기술 라벨링</b><small>12종 + 질문 유형, 12개씩 배치, 근거 인용 필수</small></div>
+            <div><span class="n">1회 · temp 0</span><b>단계 매핑</b><small>접수면접 7단계 수행 여부 + 근거 발화</small></div>
+            <div><span class="n">1회 · temp 0.3</span><b>상호작용 해석</b><small>이야기 따라가기·지지 적절성·개선 제안</small></div>
+            <div><span class="n">1회 · temp 0.4</span><b>대안 발문</b><small>폐쇄형·보류·짧은 발화 최대 8건 재작성</small></div>
+          </div>
+          <p>LLM 출력은 그대로 채택되지 않는다. 라벨은 <b>2회 독립 판정</b>을 거치고, 모든 판정은 <b>원문 인용</b>을 달아야 하며 그 인용은 L4의 코드가 대조한다.</p>
+        </div>
+      </div>
+
+      <div class="flow-gap"><div class="note"><span class="arrow">&darr;</span> 검증 · 확정</div></div>
+
+      <div class="layer">
+        <div class="rail"><div class="lv">L4</div><div class="en">Code</div></div>
+        <div class="band code">
+          <h3>코드 처리 &mdash; 결정적 구간</h3>
+          <div class="cards c4">
+            <div><b class="id">transcript_parser</b><small>화자 분리 · 순번 부여(<code>turn_003</code>) — 텍스트 채팅이라 실제 타임코드가 아님</small></div>
+            <div><b class="id">pii_masker</b><small>이름·전화·이메일·학교·주소. 지역명은 광역단체명으로 시작할 때만 인식(어미 오탐 방지)</small></div>
+            <div><b class="id">utterance_stats</b><small>발화량 · 점유율(글자 기준) · 평균 길이 · 차례 교대</small></div>
+            <div><b class="id">quote_verifier</b><small>인용이 원문에 실재하는지 문자열 대조 &rarr; 실패 시 <b>확인 불가로 강등</b></small></div>
+            <div style="border-color:var(--guard)"><b class="id" style="color:var(--guard)">guardrail</b><small>위기 표현 <b>하드 인터셉트</b>(역할극) + 진단·처방 표현 차단(리포트)</small></div>
+            <div><b class="id">aggregator</b><small>기술 빈도 · 단계 충족률 · 2회 판정 일치율 산출</small></div>
+            <div><b class="id">report_writer</b><small>8개 절 리포트 · md · csv · txt · PDF 인쇄</small></div>
+            <div><b class="id">llm_provider</b><small>Gemini 직접 호출 / Timely는 CORS로 막혀 Apps Script 중계 필요</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-gap"><div class="note"><span class="arrow">&darr;</span> 읽기 · 쓰기</div></div>
+
+      <div class="layer">
+        <div class="rail"><div class="lv">L5</div><div class="en">State</div></div>
+        <div class="band state">
+          <h3>상태 · 산출물</h3>
+          <div class="cards c4">
+            <div><b class="id">intake_protocol.json</b><small>교수자 배포 설정. 없으면 <code>EMBEDDED_PROTOCOL</code> &rarr; <code>DEFAULT_CONFIG</code> 순으로 대체</small></div>
+            <div><b class="id">localStorage</b><small><code>supv_config_v1</code> · <code>supv_session_v1</code> · <code>supv_apikey</code> · <code>supv_timely_token</code></small></div>
+            <div><b>학생 산출물</b><small>리포트 <code>.md</code> · 지표 <code>.csv</code> · 전사록 <code>.txt</code> · PDF</small></div>
+            <div><b>교수자 드라이브</b><small><code>상담심리_접수면접_제출</code> 폴더 + 제출현황 시트(지표 6열 자동 기록)</small></div>
+          </div>
+          <p><b>API 키는 학생 브라우저를 벗어나지 않는다.</b> 단 하나의 예외 — 교수자가 Timely 중계를 켜면 Timely 요청만 교수자 Apps Script를 경유한다.</p>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </figure>
+
+  <!-- =============== 그림 2 : 워크플로우 =============== -->
+  <figure>
+    <figcaption>
+      <span class="fig-no">FIG. 2</span>
+      <span class="fig-title">전체 워크플로우 (S0&ndash;S5)</span>
+      <span class="fig-claim">게이트 세 개 중 둘은 막고 하나는 통과시킨다. 신뢰도 미달은 진행을 멈추는 대신 <b>리포트에 경고를 남긴다</b> — 판정을 숨기지 않되 학습은 계속되게 하는 선택이다.</span>
+    </figcaption>
+
+    <div class="scroller">
+    <div class="stages">
+
+      <div class="stage s-code">
+        <div class="sid">S0</div>
+        <div>
+          <h4>초기화</h4>
+          <p>배포된 <code>intake_protocol.json</code>을 불러온다. 이 브라우저에서 설정을 고친 적이 있으면(<code>configLocal</code>) 그쪽을 우선한다.</p>
+        </div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="stage s-code">
+        <div class="sid">S1</div>
+        <div>
+          <h4>API 연결</h4>
+          <p>제공자 선택(Gemini / Timely) &rarr; 키 입력 &rarr; 내 키로 실제 사용 가능한 모델 목록을 조회해 갱신. 구형 모델은 자동 교체된다.</p>
+        </div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="gate">
+        <div class="sid">G1</div>
+        <div>
+          <h4>키 연결 확인</h4>
+          <p>실제 호출을 한 번 보내 성공해야 면접을 시작할 수 있다.</p>
+        </div>
+        <div class="verdict closed">FAIL-CLOSED</div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="loop">
+        <div class="sid">S2</div>
+        <div>
+          <h4>접수면접 세션 &mdash; 역할극 루프</h4>
+          <p>학생(상담자) 발화 &rarr; LLM이 내담자로 응답 &rarr; <b>코드가 위기 표현을 스캔</b> &rarr; 턴 저장. 이 루프가 세션 내내 반복된다.</p>
+          <p class="fail">위기 표현 감지 시 &mdash; LLM 판단에 맡기지 않고 코드가 응답을 정형 문구로 교체하고, 전문기관 안내 배너를 띄운다. 재시도가 아니라 즉시 차단이다.</p>
+        </div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="gate">
+        <div class="sid">G2</div>
+        <div>
+          <h4>분석 최소 요건</h4>
+          <p>상담자 발화가 3개 이상이어야 분석을 시작한다.</p>
+        </div>
+        <div class="verdict closed">FAIL-CLOSED</div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="stage s-mixed">
+        <div class="sid">S3</div>
+        <div>
+          <h4>분석 파이프라인 &mdash; 12단계</h4>
+          <p>파싱 &rarr; 가명화 &rarr; 통계 &rarr; 라벨링 1차 &rarr; 2차 &rarr; 재판정 &rarr; 단계 매핑 &rarr; 집계 &rarr; 인용 검증 &rarr; 해석 &rarr; 대안 발문 &rarr; 가드레일. 각 단계가 코드인지 LLM인지 화면에 표시된다. <b>제어 흐름은 그림 3 참조.</b></p>
+        </div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="gate">
+        <div class="sid">G3</div>
+        <div>
+          <h4>판정 신뢰도 &mdash; 2회 독립 판정 일치율 80%</h4>
+          <p>미달해도 리포트는 생성된다. 대신 해당 수치를 붉게 표시하고 &ldquo;라벨을 그대로 신뢰하지 말고 사람이 확인하라&rdquo;고 명시한다.</p>
+        </div>
+        <div class="verdict open">FAIL-OPEN</div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="stage s-code">
+        <div class="sid">S4</div>
+        <div>
+          <h4>리포트 &mdash; 8개 절</h4>
+          <p>발화 지표 · 단계 충족 · 기술 빈도 · 판정 신뢰도 · 상호작용 해석 · 대안 발문 · 발화별 라벨 · 가명화 전사록.</p>
+        </div>
+      </div>
+
+      <div class="connector">&darr;</div>
+
+      <div class="stage s-code">
+        <div class="sid">S5</div>
+        <div>
+          <h4>산출 · 제출</h4>
+          <p>PDF 인쇄 · <code>.md</code> · <code>.csv</code> · <code>.txt</code> 저장, 또는 Apps Script를 통해 교수자 드라이브로 제출(리포트·전사록 파일 + 제출현황 시트 기록).</p>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </figure>
+
+  <!-- =============== 그림 3 : 검증 제어 흐름 =============== -->
+  <figure>
+    <figcaption>
+      <span class="fig-no">FIG. 3</span>
+      <span class="fig-title">LLM 출력을 확정하기까지 &mdash; 두 개의 검증 경로</span>
+      <span class="fig-claim">이 앱이 LLM을 다루는 방식의 핵심. 라벨은 <b>두 번 판정해 엇갈린 것만 다시 묻고</b>, 단계 판정은 <b>인용이 원문에 없으면 강등한다</b>. 붉은 경로가 강등·재작업이 일어나는 지점이다.</span>
+    </figcaption>
+
+    <div class="scroller">
+      <svg class="figsvg" viewBox="0 0 1110 480" role="img"
+           aria-label="전사록에서 두 갈래로 갈라지는 검증 흐름. 위쪽은 상담기술 라벨링으로, 1차 판정과 2차 판정을 비교해 일치하면 채택하고 불일치하면 상위 모델로 재판정한 뒤 최종 라벨과 일치율을 산출한다. 아래쪽은 단계 매핑으로, LLM이 근거 인용과 함께 판정하면 코드가 원문과 대조해 확인되면 유지하고 원문에 없으면 확인 불가로 강등한 뒤 충족률을 재계산한다.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink-faint)"/>
+          </marker>
+          <marker id="ah-hot" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--human)"/>
+          </marker>
+        </defs>
+
+        <!-- 입력 -->
+        <rect class="bx bx-src" x="20" y="230" width="112" height="70" rx="8"/>
+        <text class="t"  x="76" y="258" text-anchor="middle">전사록</text>
+        <text class="t2" x="76" y="277" text-anchor="middle">가명화 완료</text>
+
+        <!-- 레인 제목 -->
+        <text class="lane" x="185" y="44">① 판정 신뢰도 — 같은 발화를 두 번 판정한다</text>
+        <text class="lane" x="185" y="334">② 근거 검증 — 인용이 원문에 있는지 대조한다</text>
+
+        <!-- 레인 A -->
+        <rect class="bx bx-llm" x="185" y="60" width="150" height="58" rx="8"/>
+        <text class="t"  x="260" y="83"  text-anchor="middle">1차 판정</text>
+        <text class="t2" x="260" y="101" text-anchor="middle">LLM · temp 0</text>
+
+        <rect class="bx bx-llm" x="185" y="138" width="150" height="58" rx="8"/>
+        <text class="t"  x="260" y="161" text-anchor="middle">2차 판정</text>
+        <text class="t2" x="260" y="179" text-anchor="middle">LLM · temp 0.3</text>
+
+        <rect class="bx bx-code" x="390" y="99" width="100" height="58" rx="8"/>
+        <text class="t"  x="440" y="122" text-anchor="middle">비교</text>
+        <text class="t2" x="440" y="140" text-anchor="middle">코드</text>
+
+        <rect class="bx bx-llm" x="545" y="25" width="165" height="58" rx="8"/>
+        <text class="t"  x="627" y="48" text-anchor="middle">재판정</text>
+        <text class="t2" x="627" y="66" text-anchor="middle">상위 모델 · temp 0</text>
+
+        <rect class="bx bx-code" x="770" y="99" width="140" height="58" rx="8"/>
+        <text class="t"  x="840" y="122" text-anchor="middle">최종 라벨</text>
+        <text class="t2" x="840" y="140" text-anchor="middle">기술 빈도 집계</text>
+
+        <rect class="bx bx-code" x="960" y="99" width="130" height="58" rx="8"/>
+        <text class="t"  x="1025" y="122" text-anchor="middle">일치율</text>
+        <text class="t2" x="1025" y="140" text-anchor="middle">기준 80%</text>
+
+        <!-- 레인 A 연결 -->
+        <path class="ln" d="M 132 265 H 158 V 89 H 179"  marker-end="url(#ah)"/>
+        <path class="ln" d="M 132 265 H 158 V 167 H 179" marker-end="url(#ah)"/>
+        <path class="ln" d="M 335 89  H 362 V 128 H 384" marker-end="url(#ah)"/>
+        <path class="ln" d="M 335 167 H 362 V 128 H 384" marker-end="url(#ah)"/>
+        <path class="ln-hot" d="M 490 128 H 517 V 54 H 539" marker-end="url(#ah-hot)"/>
+        <path class="ln" d="M 490 128 H 764" marker-end="url(#ah)"/>
+        <path class="ln-hot" d="M 710 54 H 740 V 128 H 764" marker-end="url(#ah-hot)"/>
+        <path class="ln" d="M 910 128 H 954" marker-end="url(#ah)"/>
+
+        <text class="tl" x="524" y="102" fill="var(--human)">불일치</text>
+        <text class="tl" x="560" y="120">일치 &rarr; 그대로 채택</text>
+
+        <!-- 레인 B -->
+        <rect class="bx bx-llm" x="185" y="350" width="180" height="58" rx="8"/>
+        <text class="t"  x="275" y="373" text-anchor="middle">단계 매핑</text>
+        <text class="t2" x="275" y="391" text-anchor="middle">LLM · 근거 인용 필수</text>
+
+        <rect class="bx bx-code" x="420" y="350" width="160" height="58" rx="8"/>
+        <text class="t"  x="500" y="373" text-anchor="middle">원문 대조</text>
+        <text class="t2" x="500" y="391" text-anchor="middle">코드 · 문자열 매칭</text>
+
+        <rect class="bx bx-code" x="640" y="318" width="125" height="50" rx="8"/>
+        <text class="t"  x="702" y="339" text-anchor="middle">수행 확인</text>
+        <text class="t2" x="702" y="356" text-anchor="middle">그대로 유지</text>
+
+        <rect class="bx" x="640" y="400" width="175" height="50" rx="8" stroke="var(--human)"/>
+        <text class="t"  x="727" y="421" text-anchor="middle" fill="var(--human)">확인 불가로 강등</text>
+        <text class="t2" x="727" y="438" text-anchor="middle">충족률 재계산</text>
+
+        <rect class="bx bx-code" x="880" y="350" width="130" height="58" rx="8"/>
+        <text class="t"  x="945" y="373" text-anchor="middle">충족률</text>
+        <text class="t2" x="945" y="391" text-anchor="middle">7단계 기준</text>
+
+        <!-- 레인 B 연결 -->
+        <path class="ln" d="M 132 265 H 158 V 379 H 179" marker-end="url(#ah)"/>
+        <path class="ln" d="M 365 379 H 414" marker-end="url(#ah)"/>
+        <path class="ln" d="M 580 379 H 610 V 343 H 634" marker-end="url(#ah)"/>
+        <path class="ln-hot" d="M 580 379 H 610 V 425 H 634" marker-end="url(#ah-hot)"/>
+        <path class="ln" d="M 765 343 H 855 V 379 H 874" marker-end="url(#ah)"/>
+        <path class="ln-hot" d="M 815 425 H 855 V 379 H 874" marker-end="url(#ah-hot)"/>
+
+        <text class="tl" x="702" y="310" text-anchor="middle">인용 확인됨</text>
+        <text class="tl" x="727" y="393" text-anchor="middle" fill="var(--human)">원문에 없음</text>
+      </svg>
+    </div>
+  </figure>
+
+  <!-- =============== 운영 원칙 =============== -->
+  <div class="principles">
+    <h3>설계 원칙</h3>
+    <ol>
+      <li><span class="num">①</span><span><b>결정적인 것은 코드가 한다.</b> 수치 계산·형식 검증·안전 차단을 LLM에 맡기지 않는다. 위기 표현 차단은 판단이 아니라 문자열 검사다.</span></li>
+      <li><span class="num">②</span><span><b>LLM 출력은 검증을 거쳐야 확정된다.</b> 라벨은 두 번 판정해 일치율을 만들고, 모든 판정은 원문 인용을 달아야 하며, 그 인용은 코드가 대조한다.</span></li>
+      <li><span class="num">③</span><span><b>불확실성을 숨기지 않는다.</b> 일치율·재판정 비율·판정 보류 건수·인용 미확인 건수를 리포트에 그대로 싣는다. 종합 점수는 매기지 않는다.</span></li>
+      <li><span class="num">④</span><span><b>학습을 막지 않는다.</b> 안전(G1·G2)은 막고, 품질(G3)은 경고만 남긴다. 신뢰도가 낮은 결과라도 무엇이 왜 낮은지 보여주는 편이 교육적으로 낫다.</span></li>
+      <li><span class="num">⑤</span><span><b>최종 판단은 사람이 한다.</b> 산출물은 수퍼바이저 검토 전의 예비 자료이며, 진단·처방 표현은 출력 직전에 제거된다.</span></li>
+    </ol>
+  </div>
+
+  <div class="colophon">
+    <div>구성 파일 &mdash; <code>index.html</code> (앱 전체) · <code>intake_protocol.json</code> (교수자 배포 설정) · <code>구글드라이브-제출-스크립트.gs</code> (제출 수신 + Timely 중계)</div>
+    <div>미구현 &mdash; RAG(접수면접 매뉴얼·상담기술 교재 근거 인용)는 설계서상 Lv3 확장 항목으로 남아 있다. Timely는 서버측 CORS 설정 전까지 Apps Script 중계가 필요하다.</div>
+  </div>
+
+</div>

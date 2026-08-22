@@ -1,0 +1,37 @@
+# 전재 금지 원자료 — 공개 저장소에 올리지 않는다
+# (한국청소년상담복지개발원 사례집 2종, 상담기술 모음)
+sources/
+
+# 사례에서 파생한 페르소나 — 비공개 배포
+personas/
+
+# 학생 세션 기록·리포트
+sessions/
+reports/
+
+# Claude Code 워크트리 체크아웃 (저장소 안에 저장소)
+.claude/worktrees/
+
+# Claude Code 개인 설정 (커밋하지 않음)
+.claude/settings.local.json
+
+# 작업 중 임시 파일
+__pycache__/
+*.tmp
+~$*
+Thumbs.db
+.DS_Store
+
+# API 키 — 절대 커밋 금지 (.env.example 템플릿만 커밋)
+.env
+.env.*
+!.env.example
+
+# 증빙용 문서 묶음 — 원문 인용(raw.md) 포함, 배포·커밋 금지
+presentation/
+
+# 시연 영상 — 페르소나 대화 장면 포함, 비공개 (LMS·발표에서만 사용)
+*.mp4
+
+# 과정 제출용 결과물 묶음 — 시연 영상(mp4) 포함, 커밋 금지
+*.zip

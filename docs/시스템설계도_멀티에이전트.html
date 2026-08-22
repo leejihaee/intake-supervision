@@ -1,0 +1,320 @@
+<meta charset="utf-8">
+<title>상담심리 접수면접 실습 시스템 설계 — 멀티에이전트 구조</title>
+
+<style>
+  :root {
+    --ground:#f7f8fa; --surface:#ffffff;
+    --ink:#232b36; --ink-soft:#5a6673; --ink-faint:#8b949f; --rule:#dde3ea;
+
+    --human:#a94f57;  --human-bg:#fbf1f2;
+    --input:#3f5f86;  --input-bg:#e9f0f8;
+    --agent:#8c5b6b;  --agent-bg:#fbeff3;
+    --tool:#5f6873;   --tool-bg:#eceef1;
+    --out:#3c6b3c;    --out-bg:#eef5ee;
+    --loop:#2f6fb5;
+
+    --sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    --mono:"Cascadia Mono","D2Coding",Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#12161c; --surface:#1a1f27;
+      --ink:#e3e8ee; --ink-soft:#a6b0bc; --ink-faint:#78838f; --rule:#2b333f;
+      --human:#dd949a; --human-bg:#2a1d1f;
+      --input:#93b3d8; --input-bg:#182230;
+      --agent:#d6a3b4; --agent-bg:#291d22;
+      --tool:#a8b1bc;  --tool-bg:#20252c;
+      --out:#8fc08f;   --out-bg:#19231a;
+      --loop:#6ea8e6;
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#f7f8fa; --surface:#ffffff;
+    --ink:#232b36; --ink-soft:#5a6673; --ink-faint:#8b949f; --rule:#dde3ea;
+    --human:#a94f57; --human-bg:#fbf1f2;
+    --input:#3f5f86; --input-bg:#e9f0f8;
+    --agent:#8c5b6b; --agent-bg:#fbeff3;
+    --tool:#5f6873;  --tool-bg:#eceef1;
+    --out:#3c6b3c;   --out-bg:#eef5ee;
+    --loop:#2f6fb5;
+  }
+  :root[data-theme="dark"]{
+    --ground:#12161c; --surface:#1a1f27;
+    --ink:#e3e8ee; --ink-soft:#a6b0bc; --ink-faint:#78838f; --rule:#2b333f;
+    --human:#dd949a; --human-bg:#2a1d1f;
+    --input:#93b3d8; --input-bg:#182230;
+    --agent:#d6a3b4; --agent-bg:#291d22;
+    --tool:#a8b1bc;  --tool-bg:#20252c;
+    --out:#8fc08f;   --out-bg:#19231a;
+    --loop:#6ea8e6;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);line-height:1.55;
+       -webkit-font-smoothing:antialiased}
+  .sheet{max-width:1560px;margin:0 auto;padding:38px 30px 54px;
+         display:flex;flex-direction:column;gap:26px}
+
+  .head{display:flex;flex-direction:column;gap:5px}
+  .head .kicker{font-size:.7rem;letter-spacing:.16em;font-weight:700;color:var(--ink-faint)}
+  .head h1{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+  .head .sub{font-size:.9rem;color:var(--ink-soft)}
+  .head .meta{font-family:var(--mono);font-size:.74rem;color:var(--ink-faint);margin-top:3px}
+
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.76rem;color:var(--ink-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:11px;height:11px;border-radius:3px;border:1.5px solid currentColor}
+  .legend .st{width:9px;height:9px;border-radius:50%;border:none}
+
+  .scroller{overflow-x:auto}
+
+  /* ===== 보드 ===== */
+  .board{
+    min-width:1400px;
+    display:grid;
+    grid-template-columns:168px 26px 250px 26px 1fr 26px 196px;
+    grid-template-areas:
+      "human a1 input  a2 system a3 right"
+      "human .  output a4 system .  right";
+    grid-template-rows:auto auto;
+    gap:14px 0;
+    align-items:start;
+  }
+  .a-human{grid-area:human} .a-input{grid-area:input} .a-output{grid-area:output}
+  .a-system{grid-area:system} .a-right{grid-area:right}
+  .ar1{grid-area:a1} .ar2{grid-area:a2} .ar3{grid-area:a3} .ar4{grid-area:a4}
+
+  .arrow{display:flex;align-items:center;justify-content:center;padding-top:52px;
+         color:var(--ink-soft);font-size:1.15rem;line-height:1}
+  .arrow.back{padding-top:26px}
+
+  /* 사람 */
+  .person{display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center}
+  .avatar{width:56px;height:56px;border-radius:50%;background:var(--human-bg);
+          border:2px solid var(--human);display:flex;align-items:center;justify-content:center;
+          font-size:1.5rem}
+  .person b{font-size:.95rem;font-weight:800;color:var(--human)}
+  .person p{font-size:.735rem;color:var(--ink-soft);text-align:left}
+  .person .divider{width:100%;border-top:1px dashed var(--rule);margin:4px 0}
+
+  /* 카드 공통 */
+  .box{border:1.5px solid;border-radius:10px;padding:13px 14px;
+       display:flex;flex-direction:column;gap:7px}
+  .box > h3{font-size:.87rem;font-weight:800;text-align:center;letter-spacing:-.01em}
+  .box p{font-size:.735rem;color:var(--ink-soft)}
+  .box ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+  .box li{font-size:.735rem;color:var(--ink-soft);padding:3px 0;
+          border-top:1px dashed var(--rule)}
+
+  .b-input{border-color:var(--input);background:var(--input-bg)}
+  .b-input > h3{color:var(--input)}
+  .b-out{border-color:var(--out);background:var(--out-bg)}
+  .b-out > h3{color:var(--out)}
+  .b-tool{border-color:var(--tool);background:var(--tool-bg)}
+  .b-tool > h3{color:var(--tool)}
+  .b-agent{border-color:var(--agent);background:var(--agent-bg)}
+  .b-agent > h3{color:var(--agent)}
+
+  /* 시스템 컨테이너 */
+  .system{
+    border:1.5px solid var(--ink-faint);border-radius:12px;padding:14px;
+    display:grid;grid-template-columns:264px 30px 1fr;gap:12px 0;align-items:start;
+  }
+  .system .syshead{grid-column:1 / -1;text-align:center;font-size:.85rem;font-weight:800;
+                   color:var(--ink-soft);letter-spacing:.02em;margin-bottom:2px}
+  .sys-left{display:flex;flex-direction:column;gap:12px}
+  .sys-right{display:flex;flex-direction:column;gap:10px}
+  .loopcol{display:flex;flex-direction:column;align-items:center;justify-content:space-around;
+           padding:26px 0;gap:20px}
+  .loop{width:26px;height:26px;border:2.5px solid var(--loop);border-radius:50%;
+        border-right-color:transparent;position:relative;flex:none}
+  .loop::after{content:"";position:absolute;right:-1px;top:1px;
+        border:5px solid transparent;border-left-color:var(--loop);transform:rotate(35deg)}
+
+  /* 상태 배지 */
+  .st{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;
+      vertical-align:baseline;flex:none}
+  .st-done{background:var(--out)}
+  .st-part{background:#c79a3a}
+  .st-todo{background:var(--ink-faint)}
+  .box > h3 .st{margin-right:6px}
+
+  .note{font-size:.78rem;color:var(--ink-soft);border-left:3px solid var(--rule);
+        padding-left:11px}
+  .foot{border-top:1px solid var(--rule);padding-top:13px;font-size:.76rem;
+        color:var(--ink-faint);display:flex;flex-direction:column;gap:4px}
+  .foot code{font-family:var(--mono)}
+</style>
+
+<div class="sheet">
+
+  <header class="head">
+    <div class="kicker">시스템 설계 · MULTI-AGENT DESIGN</div>
+    <h1>상담심리 접수면접 실습 시스템</h1>
+    <div class="sub">교수자의 상담사례집·상담기술 자료집을 오프라인 에이전트가 설정으로 바꾸고, 학생은 브라우저 웹앱에서 실습한다</div>
+    <div class="meta">v3.1 현행화 · 2026-08-20 · leejihaee/intake-supervision · 과업지시서 <a href="AGENT_TASKS.md" style="color:inherit">AGENT_TASKS.md</a> · 최종 설계서 <a href="FINAL_DESIGN.md" style="color:inherit">FINAL_DESIGN.md</a></div>
+  </header>
+
+  <div class="legend">
+    <span style="color:var(--human)"><i></i>사람</span>
+    <span style="color:var(--input)"><i></i>입력 자료</span>
+    <span style="color:var(--agent)"><i></i>서브에이전트</span>
+    <span style="color:var(--tool)"><i></i>도구 · 저장</span>
+    <span style="color:var(--out)"><i></i>산출물 · 런타임</span>
+    <span style="margin-left:8px"><i class="st st-done"></i>완료</span>
+    <span><i class="st st-part"></i>부분</span>
+    <span><i class="st st-todo"></i>미착수</span>
+  </div>
+
+  <div class="scroller">
+  <div class="board">
+
+    <!-- 사람 -->
+    <div class="a-human person">
+      <div class="avatar">👩‍🏫</div>
+      <b>교수자</b>
+      <p>자료를 제공하고, 생성된 페르소나를 검수하며, 배포를 승인한다. 학생 리포트에 대한 <b>최종 수퍼비전 판단은 사람이 한다.</b></p>
+      <div class="divider"></div>
+      <div class="avatar" style="font-size:1.35rem">🧑‍🎓</div>
+      <b>실습생</b>
+      <p>본인 API 키를 넣고 상담자 역할로 접수면접을 진행한 뒤 분석 리포트를 받는다.</p>
+    </div>
+
+    <div class="ar1 arrow">→</div>
+
+    <!-- 입력 -->
+    <div class="a-input box b-input">
+      <h3>원자료 · 실습 설정</h3>
+      <p>교수자가 가진 출판 자료와 수업 설정이 시스템의 유일한 지식 원천이다.</p>
+      <ul>
+        <li><b>청소년상담사례집</b> 273쪽 · 사례 7건</li>
+        <li><b>상담사례연구집 2014</b> 190쪽 · 사례 7건</li>
+        <li><b>상담기술 모음</b> 221쪽 · 7장 14기술</li>
+        <li>접수면접 단계 7항목 · 연기 규칙 9개</li>
+        <li><b>사례 선별 확정</b> — 자살 1건 · 성 영역 2건 제외 → 후보 11건</li>
+      </ul>
+      <p style="color:var(--human)">※ 두 사례집은 전재 금지 자료 — 산출 페르소나는 비공개(LMS)로만 배포한다.</p>
+    </div>
+
+    <div class="ar2 arrow">→</div>
+
+    <!-- 산출물 -->
+    <div class="a-output box b-out">
+      <h3><span class="st st-part"></span>산출물 · 런타임</h3>
+      <ul>
+        <li><span class="st st-part"></span><code>personas.json</code> — <b>10종 저작 완료 · 교수자 검수 대기</b> (후보 11건 중 1건 위기 필터 제외)</li>
+        <li><span class="st st-todo"></span><code>skill_taxonomy.json</code> — 12종 정의 + 앵커 46 + 변별 6쌍 <b>저작 완료 + 앱 연동 구현</b> · 검수 대기</li>
+        <li><span class="st st-done"></span><code>intake_protocol.json</code> — 규칙 9 · 루브릭 2종 반영</li>
+      </ul>
+      <p style="border-top:1px dashed var(--rule);padding-top:7px">
+        <b style="color:var(--out)">웹앱 (브라우저 단일 파일) — 구현 완료</b><br>
+        내담자 선택(세션 고정) → 역할극 → 12단계 분석 → 8절 리포트(비언어 2종 고지).
+        서브에이전트를 두지 않고 <b>산출물만 읽는다.</b>
+      </p>
+    </div>
+
+    <div class="ar3 arrow">→</div>
+
+    <!-- 시스템 -->
+    <div class="a-system system">
+      <div class="syshead">저작 파이프라인 — Claude Code 대화형 에이전트 (자료가 바뀔 때만 실행)</div>
+
+      <div class="sys-left">
+        <div class="box b-agent" style="border-style:dashed">
+          <h3><span class="st st-done"></span>구성 확정 (8/20 교수자 결정)</h3>
+          <p>사례당 페르소나 1종 · 자살 1건과 성 영역 2건 제외로 <b>후보 11건</b> · 비공개(LMS) 배포 · 학생이 목록에서 직접 선택 · 기술 분류는 <b>12종만 판정</b>하고 비언어 2종은 리포트에 고지.</p>
+        </div>
+
+        <div class="box b-agent">
+          <h3><span class="st st-part"></span>검증 라인</h3>
+          <p><b>직접 인용 자기검증</b> <i>(구현 완료)</i> — 저작물 전 문자열을 원문과 대조, 공백 제거 12자 이상 일치가 0건이어야 통과. 시범 3종 모두 1회 통과.</p>
+          <p><b>label-benchmarker</b> <i>(측정 완료)</i> — 앵커 46개 정답지 기준 정확도 <b>85.9%</b>, 최다 혼동은 공감↔감정반영 (Claude 프록시 측정 — 런타임 제공자 측정은 교수자 키 확보 후). 변별 기준 보완 초안이 benchmark.md에 있다.</p>
+          <p><b>release-checker</b> <i>(실행 중)</i> — 스키마·종수·비공개 경계·인용 0건을 배포 직전 일괄 점검.</p>
+          <p style="border-top:1px dashed var(--rule);padding-top:7px"><b>지원 에이전트 5종</b> <i>(8/20 도입 · .claude/agents)</i> — trial-checker(검수 보조·opus) · release-checker(배포 점검·sonnet) · doc-sync(문서 대조·haiku) + 2차용 taxonomy-curator · label-benchmarker.</p>
+        </div>
+      </div>
+
+      <div class="loopcol">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div class="loop" title="재작성 루프"></div>
+          <span style="font-size:.62rem;color:var(--loop);text-align:center;line-height:1.25">재작성<br>루프</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div class="loop" title="개선 루프 (2차)"></div>
+          <span style="font-size:.62rem;color:var(--loop);text-align:center;line-height:1.25">개선<br>루프·2차</span>
+        </div>
+      </div>
+
+      <div class="sys-right">
+        <div class="box b-agent">
+          <h3><span class="st st-part"></span>A · 페르소나 라인 — 10종 저작 완료 (10/10)</h3>
+          <ul>
+            <li><b>case-extractor</b> <i>(sonnet · .claude/agents)</i> — 8필드 원자료 추출 + 쪽수 근거 · 위기 사례면 중단 보고</li>
+            <li><b>persona-writer</b> <i>(opus · .claude/agents)</i> — 재서술·가명화·첫반응 지침 저작 · 인용 자기검증까지 수행</li>
+            <li><b>교수자 검수</b> — 10종 대기 중 (REVIEW_ALL.md · 점검표 REVIEW_CHECKLIST.md). 추출 단계 위기 필터가 1건(2014-2)을 실제로 걸러냄</li>
+          </ul>
+        </div>
+
+        <div class="box b-agent">
+          <h3><span class="st st-todo"></span>B · 기술 분류 라인 <i>(2차)</i></h3>
+          <ul>
+            <li><b>taxonomy-extractor</b> — 판정 대상 12종의 정의·핵심 요소 (비언어 2종은 평가 밖·고지)</li>
+            <li><b>anchor-curator</b> — 기술별 실제 발화 예시 = <b>정답지</b></li>
+            <li><b>boundary-writer</b> — 혼동 쌍 변별 기준<br>재진술↔요약 · 공감↔감정반영 · 직면↔해석</li>
+          </ul>
+        </div>
+
+        <div class="box b-agent" style="border-style:dashed">
+          <h3><span class="st st-done"></span>런타임 LLM 판단 지점 5종 — 구현 완료</h3>
+          <p>웹앱 안에서 도는 부분. 역할 연기(선택 페르소나·규칙 9) · 기술 라벨링(2회+재판정) · 단계 매핑 · 상호작용 해석 · 대안 발문. 페르소나 선택 드롭다운과 세션 고정, 비언어 2종 고지 문구까지 반영되어 있다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ar4 arrow back">←</div>
+
+    <!-- 오른쪽 -->
+    <div class="a-right" style="display:flex;flex-direction:column;gap:12px">
+      <div class="person" style="gap:7px">
+        <div class="avatar" style="background:var(--agent-bg);border-color:var(--agent);font-size:1.05rem;color:var(--agent);font-weight:800">AI</div>
+        <b style="color:var(--agent)">저작 파이프라인</b>
+        <p>출판 자료를 읽어 페르소나(현행)와 기술 분류(2차)를 만들고, 인용 자기검증으로 스스로 걸러낸다. 교수자는 점검표를 보고 승인하거나 반려한다.</p>
+      </div>
+
+      <div class="box b-tool">
+        <h3>Tool Use</h3>
+        <ul>
+          <li>PDF 구조 파싱 · 사례 경계 검출</li>
+          <li>인용 원문 대조 (문자열 매칭)</li>
+          <li>가명화 · 재식별 위험 검사</li>
+          <li>Gemini · Timely · <b>OpenAI 호환(무료 Solar)</b> API — 429 자동 재시도</li>
+        </ul>
+      </div>
+
+      <div class="box b-tool">
+        <h3>Memory</h3>
+        <ul>
+          <li>원자료 raw.md + 근거 쪽수</li>
+          <li>검수 점검표 · 변형 기록 (TRIAL_REVIEW)</li>
+          <li>후보 목록 · 제외 결정 (CANDIDATES)</li>
+          <li>기술별 앵커 정답지 · 벤치마크 이력 <i>(2차)</i></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  </div>
+
+  <div class="note">
+    <b>되먹임 두 개가 이 설계의 핵심입니다.</b>
+    위쪽 루프 — <b>persona-writer</b>가 직접 인용 검사(12자 문턱)에 걸리면 해당 필드를 <b>스스로 다시 쓰고 재검사</b>한다. 10종 전수 재검사에서 12자 일치 0건을 확인했다.
+    아래쪽 루프 <i>(2차)</i> — <b>label-benchmarker</b>가 정답지 대비 정확도를 재고, 자주 틀리는 혼동 쌍을 <b>boundary-writer</b>가 변별 기준으로 명문화해 프롬프트에 되먹인다.
+    자동 검증이 돌더라도 <b>배포 승인과 최종 수퍼비전은 교수자에게 남는다.</b>
+  </div>
+
+  <div class="foot">
+    <div>현재 상태 (8/20) — 웹앱·배포·분석 파이프라인 <b>완료</b> (선택 드롭다운·연기 규칙 9·고지 문구 포함). 페르소나 <b>10종 저작 완료 · 교수자 검수 대기</b>. B 라인 산출물(앵커 46 · 변별 6쌍) 저작 완료, 정확도 벤치마크 <b>85.9%</b>(프록시), 배포 전 점검 <b>전체 PASS</b>.</div>
+    <div>결정 완료 — 12종 판정 + 비언어 2종 고지 · 비공개(LMS) 배포 · 사례당 1종(후보 11건) · 학생 직접 선택 · 저작 모델은 난이도별 sonnet/opus · 지원 에이전트 5종 · OpenAI 호환 제공자(무료 Solar 경로, <code>FREE_API_PILOT.md</code> 시범 후 학생 안내). 상세는 <code>AGENT_TASKS.md</code>의 결정 기록 참조.</div>
+  </div>
+
+</div>
